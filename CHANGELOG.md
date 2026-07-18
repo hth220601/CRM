@@ -1,0 +1,58 @@
+# Changelog
+
+Tài liệu theo tinh thần [Keep a Changelog](https://keepachangelog.com/), nhưng
+repository chưa có tag release. Version hiện tại trong `package.json` là
+`0.1.0`; mọi mục dưới đây vẫn thuộc **Unreleased**.
+
+## [Unreleased]
+
+### Added
+
+- Nền tảng Next.js App Router, TypeScript strict, Supabase SSR và UI tiếng Việt.
+- Auth mật khẩu/magic link/reset, onboarding atomic, lời mời và multi-workspace.
+- Shared-schema multi-tenancy với composite tenant foreign key, RLS,
+  role/permission/data scope, audit và rate limiting.
+- Customer/contact CRUD, Customer 360, note/comment, duplicate review/merge,
+  CSV/XLSX import dry-run/commit/rollback và export.
+- Activity/workbench/calendar, opportunity pipeline/Kanban và product catalog.
+- Schema quote-to-cash gồm versioned quotation, approval, order, delivery,
+  receivable, payment, reconciliation và revenue recognition.
+- Dashboard/search, quản trị tenant/role/team/member/custom field, entitlement,
+  feature flag và Platform Admin metadata.
+- Stripe adapter tùy chọn với checkout, Billing Portal, webhook HMAC,
+  idempotency event và đồng bộ subscription/invoice status.
+- Private file workflow với signed URL, magic-byte/SHA-256 validation và audit;
+  public tenant branding tách riêng.
+- Trigger thông báo, mention, nhắc hạn, email outbox có retry, cron bearer secret
+  và Resend transactional adapter.
+- AI adapter `rules`/OpenAI với sáu loại gợi ý, entitlement, rate limit và
+  `ai_runs`.
+- Unit test domain/security, integration fixture RLS tùy môi trường và cấu hình
+  Playwright.
+- Bộ tài liệu kiến trúc, setup, deploy, security, import, adapter, API, user,
+  admin, backup và release bằng tiếng Việt.
+
+### Security
+
+- CSP/HSTS/nosniff/frame denial/Permissions Policy.
+- Token lời mời chỉ lưu SHA-256; callback chỉ redirect relative an toàn.
+- RPC nhạy cảm revoke khỏi anon, `SECURITY DEFINER` có `search_path` cố định.
+- Commercial/payment snapshot guards và soft-delete permission guards.
+- Spreadsheet formula injection được chặn ở import và neutralize ở export.
+- Platform role không tự bypass business RLS; support read cần grant có hạn.
+
+### Known limitations
+
+- Stripe chưa có reconciliation job, refund/dispute model, webhook replay UI
+  hoặc bằng chứng staging với credential ngoài.
+- Chưa có product import end-to-end dù có workbook mẫu.
+- Notification cron/Resend cần scheduler, domain email và monitoring production;
+  chưa có dashboard DLQ chung cho mọi outbox.
+- `SENTRY_DSN` có validation nhưng chưa tích hợp Sentry SDK.
+- Chưa có cache phân tán hoặc worker liên tục cho outbox ngoài notification.
+- Chưa có bằng chứng deployment production/tag release trong repository.
+
+Chi tiết và tiêu chí đóng giới hạn:
+[Release và giới hạn](docs/operations/RELEASE_AND_LIMITATIONS.md). Kết quả
+quality gate gần nhất, nếu có, được ghi riêng trong `PROGRESS.md`; changelog
+không coi một build local là release.
