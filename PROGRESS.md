@@ -8,8 +8,8 @@ Cập nhật gần nhất: 18/07/2026 (Asia/Ho_Chi_Minh)
 | --- | --- | --- |
 | 0 — Khảo sát repository | Hoàn thành | Repository ban đầu trống; đã khởi tạo Git, kiểm tra Node.js, package manager, tài liệu yêu cầu và môi trường xem trước. |
 | 1 — Foundation | Hoàn thành | Next.js App Router, TypeScript strict, Tailwind, design system, Supabase SSR, validation, logging, error states và nền tảng test đã hoạt động. |
-| 2 — Auth & multi-tenancy | Hoàn thành trong mã nguồn | Auth, onboarding, lời mời, tenant resolver, organization switcher, migrations và RLS đã có; isolation test chờ Supabase disposable. |
-| 3 — Customer CRM | Hoàn thành trong mã nguồn | CRUD khách hàng/liên hệ, Customer 360, trùng lặp, merge, import/export CSV/XLSX, rollback và file lỗi đã qua unit/build; integration chờ database thật. |
+| 2 — Auth & multi-tenancy | Hoàn thành và đã kết nối | Auth, onboarding, lời mời, tenant resolver, organization switcher, migrations và RLS đã chạy thành công trên Supabase production. |
+| 3 — Customer CRM | Hoàn thành và đã kết nối | CRUD khách hàng/liên hệ, Customer 360, trùng lặp, merge, import/export CSV/XLSX, rollback và file lỗi đã qua unit/build/integration trên database thật. |
 | 4 — Sales workflow | Hoàn thành trong mã nguồn | Hoạt động, lịch, pipeline, catalog/price list và báo giá → đơn hàng → giao hàng → thanh toán đã có migration, UI và test hợp đồng. |
 | 5 — Dashboard & reports | Hoàn thành trong mã nguồn | Dashboard, report center, timezone tenant, mục tiêu, saved filter và export có entitlement. |
 | 6 — SaaS & white-label | Hoàn thành trong mã nguồn | Tenant, role/permission, plan/entitlement, feature flag, billing Stripe an toàn và Platform Admin đã có; provider thật chờ staging. |
@@ -40,7 +40,7 @@ Cập nhật gần nhất: 18/07/2026 (Asia/Ho_Chi_Minh)
 - Lint: đạt (`npm run lint`, 18/07/2026).
 - Typecheck: đạt (`npm run typecheck`, 18/07/2026).
 - Unit tests: đạt 107/107 (`npm run test:unit`, 18/07/2026).
-- Integration tests: 10/10 skip do thiếu Supabase URL/anon/service-role; không tính là pass.
+- Integration tests: đạt 10/10 trên Supabase production (`npm run test:integration`, 18/07/2026).
 - E2E tests: 9 public tests đạt, 9 authenticated tests skip do thiếu tài khoản/credential.
 - Production build: đạt với Next.js và Sites/Vinext (`npm run build`,
   `npm run build:sites`, 18/07/2026).
@@ -48,6 +48,7 @@ Cập nhật gần nhất: 18/07/2026 (Asia/Ho_Chi_Minh)
 
 ## Vấn đề còn tồn tại
 
-- Chưa có Supabase project URL/key thật hoặc tài khoản dịch vụ bên ngoài; mã nguồn sẽ có cấu hình an toàn và hướng dẫn kết nối, nhưng không ghi secret vào repository.
-- Chưa có credential Supabase/Stripe/Resend/OpenAI production; các adapter mặc
-  định tắt hoặc trả trạng thái cấu hình an toàn.
+- Supabase production đã được kết nối; secret chỉ nằm trong môi trường cục bộ và
+  cấu hình runtime của Sites, không được ghi vào repository.
+- Stripe/Resend/OpenAI production chưa được cấu hình; các adapter mặc định tắt
+  hoặc trả trạng thái cấu hình an toàn.

@@ -49,6 +49,8 @@ describe.skipIf(!hasIntegrationEnvironment)(
     const runId = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
     const password = `Rls-${crypto.randomUUID()}-aA1!`;
     const fixtures: Fixture[] = [];
+    const createdUserIds: string[] = [];
+    const createdOrganizationIds: string[] = [];
     let service: SupabaseClient;
     let tenantA: SupabaseClient;
     let tenantB: SupabaseClient;
@@ -69,6 +71,7 @@ describe.skipIf(!hasIntegrationEnvironment)(
       }
 
       const userId = createdUser.data.user.id;
+      createdUserIds.push(userId);
       const slug = `rls-${runId}-${label}`.toLowerCase();
       const organization = await service
         .from("organizations")
@@ -86,6 +89,7 @@ describe.skipIf(!hasIntegrationEnvironment)(
           organization.error ?? "missing organization",
         );
       }
+      createdOrganizationIds.push(organization.data.id);
 
       const role = await service
         .from("roles")
@@ -188,12 +192,14 @@ describe.skipIf(!hasIntegrationEnvironment)(
         );
       }
 
-      const featureFlag = await service.from("feature_flags").insert({
-        organization_id: organization.data.id,
-        key: "ai",
-        enabled: label === "a",
-        created_by: userId,
-      });
+      const featureFlag = await service
+        .from("feature_flags")
+        .update({
+          enabled: label === "a",
+          updated_by: userId,
+        })
+        .eq("organization_id", organization.data.id)
+        .eq("key", "ai");
       if (featureFlag.error) {
         throw failureMessage(`create AI flag ${label}`, featureFlag.error);
       }
@@ -251,44 +257,17 @@ describe.skipIf(!hasIntegrationEnvironment)(
     afterAll(async () => {
       if (!service) return;
 
-      const organizationIds = fixtures.map(
-        (fixture) => fixture.organizationId,
-      );
-      const userIds = fixtures.map((fixture) => fixture.userId);
+      const organizationIds = createdOrganizationIds;
+      const userIds = createdUserIds;
 
       if (organizationIds.length > 0) {
-        await service
-          .from("customers")
-          .delete()
-          .in("organization_id", organizationIds);
-        await service
-          .from("feature_flags")
-          .delete()
-          .in("organization_id", organizationIds);
-        await service
-          .from("subscriptions")
-          .delete()
-          .in("organization_id", organizationIds);
-        await service
-          .from("memberships")
-          .delete()
-          .in("organization_id", organizationIds);
-        await service
-          .from("role_permissions")
-          .delete()
-          .in("organization_id", organizationIds);
-        await service
-          .from("roles")
-          .delete()
-          .in("organization_id", organizationIds);
-        await service
-          .from("audit_logs")
-          .delete()
-          .in("organization_id", organizationIds);
-        await service
-          .from("organizations")
-          .delete()
-          .in("id", organizationIds);
+        await Promise.all(
+          organizationIds.map((organizationId) =>
+            service.rpc("purge_integration_test_tenant", {
+              p_organization_id: organizationId,
+            }),
+          ),
+        );
       }
 
       if (userIds.length > 0) {

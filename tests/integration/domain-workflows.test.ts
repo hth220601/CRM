@@ -88,11 +88,19 @@ describe.skipIf(!hasIntegrationEnvironment).sequential(
       values: Record<string, unknown>,
       label: string,
     ) {
-      const result = await service
+      let result = await service
         .from(table)
         .insert(values)
         .select("*")
         .single();
+      if (result.error?.message.includes("JWT issued at future")) {
+        await new Promise((resolve) => setTimeout(resolve, 1_500));
+        result = await service
+          .from(table)
+          .insert(values)
+          .select("*")
+          .single();
+      }
       if (result.error || !result.data) {
         fail(label, result.error ?? "insert returned no row");
       }
@@ -353,124 +361,10 @@ describe.skipIf(!hasIntegrationEnvironment).sequential(
     }
 
     async function cleanupOrganization(organizationId: string) {
-      const dependentTables = [
-        "reconciliation_events",
-        "payment_allocations",
-        "payments",
-        "receivables",
-        "payment_schedules",
-        "delivery_items",
-        "deliveries",
-        "order_item_cost_snapshots",
-        "order_status_history",
-        "order_items",
-        "orders",
-        "approval_decisions",
-        "approval_requests",
-        "approval_rule_steps",
-        "approval_rules",
-        "quotation_acceptance_events",
-        "quotation_send_history",
-        "quotation_item_cost_snapshots",
-        "quotation_items",
-        "quotation_versions",
-        "quotations",
-        "opportunity_stage_history",
-        "opportunity_products",
-        "opportunities",
-        "contacts",
-        "import_record_links",
-        "import_mappings",
-        "import_rows",
-        "imports",
-        "customer_merge_field_decisions",
-        "customer_merge_operations",
-        "customer_tags",
-        "contact_tags",
-        "customer_assignment_history",
-        "customer_status_history",
-        "customer_addresses",
-        "customers",
-        "product_price_history",
-        "product_costs",
-        "products",
-        "units_of_measure",
-        "pipeline_stages",
-        "pipelines",
-        "number_sequences",
-        "notifications",
-        "notification_preferences",
-        "email_messages",
-        "outbox_events",
-        "audit_logs",
-        "usage_counters",
-        "usage_limits",
-        "feature_flags",
-        "subscriptions",
-      ];
-      const cleanupFailures: string[] = [];
-
-      const detachedQuotationVersions = await service
-        .from("quotations")
-        .update({ current_version_id: null })
-        .eq("organization_id", organizationId);
-      if (detachedQuotationVersions.error) {
-        cleanupFailures.push(
-          `quotations (detach current version): ${detachedQuotationVersions.error.message}`,
-        );
-      }
-
-      for (const table of dependentTables) {
-        const result = await service
-          .from(table)
-          .delete()
-          .eq("organization_id", organizationId);
-        if (result.error) {
-          cleanupFailures.push(`${table}: ${result.error.message}`);
-        }
-      }
-
-      for (const table of ["memberships", "role_permissions", "roles"]) {
-        const result = await service
-          .from(table)
-          .delete()
-          .eq("organization_id", organizationId);
-        if (result.error) {
-          cleanupFailures.push(`${table}: ${result.error.message}`);
-        }
-      }
-
-      for (const table of ["usage_counters", "audit_logs"]) {
-        const result = await service
-          .from(table)
-          .delete()
-          .eq("organization_id", organizationId);
-        if (result.error) {
-          cleanupFailures.push(`${table} (final pass): ${result.error.message}`);
-        }
-      }
-
-      const settings = await service
-        .from("organization_settings")
-        .delete()
-        .eq("organization_id", organizationId);
-      if (settings.error) {
-        cleanupFailures.push(
-          `organization_settings: ${settings.error.message}`,
-        );
-      }
-
-      const organization = await service
-        .from("organizations")
-        .delete()
-        .eq("id", organizationId);
-      if (organization.error) {
-        cleanupFailures.push(`organizations: ${organization.error.message}`);
-      }
-
-      if (cleanupFailures.length > 0) {
-        throw new Error(`Integration cleanup failed:\n${cleanupFailures.join("\n")}`);
-      }
+      const result = await service.rpc("purge_integration_test_tenant", {
+        p_organization_id: organizationId,
+      });
+      if (result.error) fail("purge integration tenant", result.error);
     }
 
     beforeAll(async () => {
