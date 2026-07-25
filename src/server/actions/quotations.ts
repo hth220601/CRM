@@ -402,7 +402,7 @@ export async function sendQuotationEmailAction(
     attachments: [
       {
         filename: `${quote.number}.pdf`,
-        contentBase64: pdf.toString("base64"),
+        contentBase64: Buffer.from(pdf).toString("base64"),
       },
     ],
   });
