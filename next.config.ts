@@ -27,7 +27,7 @@ const nextConfig: NextConfig = {
   },
   poweredByHeader: false,
   reactStrictMode: true,
-  serverExternalPackages: ["exceljs", "@react-pdf/renderer", "sanitize-html"],
+  serverExternalPackages: ["exceljs", "sanitize-html"],
   async headers() {
     return [
       {
