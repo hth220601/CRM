@@ -27,7 +27,7 @@ const nextConfig: NextConfig = {
   },
   poweredByHeader: false,
   reactStrictMode: true,
-  serverExternalPackages: ["exceljs", "sanitize-html"],
+  serverExternalPackages: ["exceljs"],
   async headers() {
     return [
       {
