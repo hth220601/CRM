@@ -15,6 +15,11 @@ repository chưa có tag release. Version hiện tại trong `package.json` là
   thêm loại khách hàng Cá nhân và cấu hình workspace riêng cho tổ chức/cá nhân.
 - Partial unique index MST theo tenant, kiểm thử race condition và hợp đồng cho phép
   hai tenant dùng cùng một mã số thuế.
+- Tra cứu doanh nghiệp theo MST qua provider abstraction server-side, cache theo
+  tenant, timeout/rate limit, manual fallback, tự điền không ghi đè và cảnh báo hồ sơ
+  trùng đã tồn tại.
+- Permission `customer.tax_lookup.use`, RLS cho cache và audit metadata nguồn tra cứu
+  trên hồ sơ khách hàng.
 
 - Nền tảng Next.js App Router, TypeScript strict, Supabase SSR và UI tiếng Việt.
 - Auth mật khẩu/magic link/reset, onboarding atomic, lời mời và multi-workspace.

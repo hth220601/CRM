@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { Save } from "lucide-react";
 import { SubmitButton } from "@/src/components/auth/submit-button";
+import { TaxCodeField } from "@/src/components/customers/tax-code-field";
 import { Alert } from "@/src/components/ui/alert";
 import { buttonVariants } from "@/src/components/ui/button";
 import {
@@ -144,13 +145,9 @@ export function CustomerForm({
             <Label htmlFor="taxId">
               Mã số thuế{taxCodeRequired ? " *" : ""}
             </Label>
-            <Input
-              id="taxId"
-              name="taxId"
-              maxLength={32}
-              required={taxCodeRequired}
+            <TaxCodeField
               defaultValue={customer?.taxId ?? ""}
-              placeholder="Ví dụ: 0101234567 hoặc 0101234567-001"
+              required={taxCodeRequired}
               invalid={!state.ok && Boolean(state.fieldErrors?.taxId)}
             />
             <FieldError state={state} name="taxId" />

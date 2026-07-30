@@ -8,7 +8,7 @@ Cập nhật gần nhất: 30/07/2026 (Asia/Ho_Chi_Minh)
 | --- | --- | --- |
 | 0 — Audit repository | Hoàn thành | Đã rà soát Git, Next.js/npm, schema và 41 migration, RLS, permission, tenant resolver, Customer, Product, Search, Customer Import và toàn bộ test hiện có. |
 | 1 — Tax Code Foundation | Hoàn thành, đã migrate production | Normalizer có cấu trúc, chính sách theo loại khách hàng/workspace, trigger + unique index và validation tại form/server/import đã hoạt động. |
-| 2 — Tax Lookup | Chưa bắt đầu | Repository chưa có credential/provider tra cứu doanh nghiệp hợp pháp; sẽ triển khai abstraction và manual fallback trước. |
+| 2 — Tax Lookup | Hoàn thành, đã migrate production | Provider abstraction, API server-side, timeout/cache/rate limit, tự điền không ghi đè, cảnh báo trùng, manual fallback và audit metadata đã hoạt động. |
 | 3 — Duplicate Customer | Chưa bắt đầu | Đã có fuzzy scoring và duplicate review/merge; còn thiếu unique constraint MST, override permission và race-condition contract mới. |
 | 4 — Customer Workspace | Chưa bắt đầu | Customer Detail đã có dữ liệu 360; cần bổ sung Quick Actions, context và mini workflows. |
 | 5 — Smart Customer Search | Chưa bắt đầu | Đã có trigram, FTS và normalization tiếng Việt; cần hợp nhất component và ranking dùng chung. |
@@ -52,6 +52,23 @@ Cập nhật gần nhất: 30/07/2026 (Asia/Ho_Chi_Minh)
   `202607300002_customer_tax_policy_rpc.sql`.
 - Quality gate: lint đạt; typecheck đạt; 114/114 unit test đạt; 11/11 integration
   test Supabase đạt; production build Next.js đạt ngày 30/07/2026.
+
+### Kết quả Milestone 2
+
+- Tra cứu MST đi qua provider abstraction phía server; hỗ trợ provider HTTP JSON hợp
+  pháp bằng biến môi trường và mặc định `disabled` để ứng dụng vẫn nhập tay bình thường.
+- Endpoint tenant-aware kiểm tra permission `customer.tax_lookup.use`, giới hạn tần
+  suất, cache theo workspace/MST/provider và không đưa API key xuống trình duyệt.
+- Form tự tra cứu sau debounce hoặc theo nút bấm, chỉ điền các ô đang trống, báo rõ
+  trường có xung đột và dẫn tới hồ sơ đã tồn tại nếu phát hiện exact duplicate.
+- Customer lưu provider, trạng thái, reference, thời điểm và danh sách trường được
+  điền; thao tác được ghi audit. Cache và metadata đều có RLS/permission.
+- Không scraping `masothue.com` hoặc nguồn không có hợp đồng; khi provider lỗi, timeout
+  hay chưa cấu hình, người dùng tiếp tục nhập thủ công.
+- Migration production đã áp dụng:
+  `202607300003_customer_tax_lookup.sql`.
+- Quality gate tại mốc này: lint đạt; typecheck đạt; 120/120 unit test đạt;
+  11/11 integration test Supabase đạt.
 
 ## Trạng thái tổng thể
 

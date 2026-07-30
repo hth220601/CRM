@@ -23,6 +23,21 @@ const serverEnvironmentSchema = publicEnvironmentSchema.extend({
     .default("supabase"),
   EMAIL_API_KEY: z.string().min(1).optional(),
   EMAIL_FROM: z.email().optional(),
+  TAX_LOOKUP_PROVIDER: z.enum(["disabled", "http_json"]).default("disabled"),
+  TAX_LOOKUP_API_URL: z.url().optional(),
+  TAX_LOOKUP_API_KEY: z.string().min(1).optional(),
+  TAX_LOOKUP_TIMEOUT_MS: z.coerce
+    .number()
+    .int()
+    .min(500)
+    .max(15_000)
+    .default(5_000),
+  TAX_LOOKUP_CACHE_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(60)
+    .max(2_592_000)
+    .default(604_800),
   CRON_SECRET: z.string().min(16).optional(),
   SENTRY_DSN: z.url().optional(),
 });
@@ -77,6 +92,12 @@ export function getServerEnvironment(): ServerEnvironment {
     EMAIL_PROVIDER: process.env.EMAIL_PROVIDER ?? "supabase",
     EMAIL_API_KEY: process.env.EMAIL_API_KEY,
     EMAIL_FROM: process.env.EMAIL_FROM,
+    TAX_LOOKUP_PROVIDER: process.env.TAX_LOOKUP_PROVIDER ?? "disabled",
+    TAX_LOOKUP_API_URL: process.env.TAX_LOOKUP_API_URL,
+    TAX_LOOKUP_API_KEY: process.env.TAX_LOOKUP_API_KEY,
+    TAX_LOOKUP_TIMEOUT_MS: process.env.TAX_LOOKUP_TIMEOUT_MS ?? "5000",
+    TAX_LOOKUP_CACHE_SECONDS:
+      process.env.TAX_LOOKUP_CACHE_SECONDS ?? "604800",
     CRON_SECRET: process.env.CRON_SECRET,
     SENTRY_DSN: process.env.SENTRY_DSN,
   });
@@ -136,6 +157,15 @@ export function getServerEnvironment(): ServerEnvironment {
   ) {
     throw new Error(
       "EMAIL_PROVIDER=resend yêu cầu EMAIL_API_KEY và EMAIL_FROM.",
+    );
+  }
+
+  if (
+    parsed.data.TAX_LOOKUP_PROVIDER === "http_json" &&
+    !parsed.data.TAX_LOOKUP_API_URL
+  ) {
+    throw new Error(
+      "TAX_LOOKUP_PROVIDER=http_json yêu cầu TAX_LOOKUP_API_URL.",
     );
   }
 

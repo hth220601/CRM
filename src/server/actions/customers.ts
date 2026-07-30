@@ -192,9 +192,38 @@ const customerInputSchema = z.object({
   billingAddress: optionalText(500),
 });
 
+const taxLookupMetadataSchema = z.object({
+  provider: z.string().trim().min(1).max(80),
+  status: z.enum(["found", "not_found", "unavailable"]),
+  referenceId: z.string().trim().max(240).nullable(),
+  fieldsUpdated: z.array(z.string().trim().min(1).max(80)).max(40),
+});
+
 function text(formData: FormData, key: string) {
   const value = formData.get(key);
   return typeof value === "string" ? value : "";
+}
+
+function parseTaxLookupMetadata(formData: FormData) {
+  const provider = text(formData, "taxLookupProvider");
+  const status = text(formData, "taxLookupStatus");
+  if (!provider || !status) return null;
+
+  let fieldsUpdated: unknown = [];
+  try {
+    fieldsUpdated = JSON.parse(
+      text(formData, "taxLookupFieldsUpdated") || "[]",
+    );
+  } catch {
+    return null;
+  }
+  const parsed = taxLookupMetadataSchema.safeParse({
+    provider,
+    status,
+    referenceId: text(formData, "taxLookupReferenceId") || null,
+    fieldsUpdated,
+  });
+  return parsed.success ? parsed.data : null;
 }
 
 function parseCustomerForm(formData: FormData) {
@@ -384,6 +413,26 @@ function extractId(value: unknown): string | null {
     : null;
 }
 
+async function recordCustomerTaxLookup(
+  supabase: NonNullable<
+    Awaited<ReturnType<typeof createServerSupabaseClient>>
+  >,
+  organizationId: string,
+  customerId: string,
+  formData: FormData,
+) {
+  const metadata = parseTaxLookupMetadata(formData);
+  if (!metadata) return;
+  await supabase.rpc("record_customer_tax_lookup", {
+    p_organization_id: organizationId,
+    p_customer_id: customerId,
+    p_provider: metadata.provider,
+    p_status: metadata.status,
+    p_reference_id: metadata.referenceId,
+    p_fields_updated: metadata.fieldsUpdated,
+  });
+}
+
 function customerTagIds(formData: FormData) {
   return [
     ...new Set(
@@ -439,6 +488,12 @@ export async function createCustomerAction(
     return mutationError("Database không trả về khách hàng vừa tạo.");
   }
 
+  await recordCustomerTaxLookup(
+    supabase,
+    context.organizationId,
+    customerId,
+    formData,
+  );
   revalidatePath("/app/khach-hang");
   redirect(`/app/khach-hang/${customerId}?created=1`);
 }
@@ -484,6 +539,12 @@ export async function updateCustomerAction(
     );
   }
 
+  await recordCustomerTaxLookup(
+    supabase,
+    context.organizationId,
+    customerId,
+    formData,
+  );
   revalidatePath("/app/khach-hang");
   revalidatePath(`/app/khach-hang/${customerId}`);
   redirect(`/app/khach-hang/${customerId}?updated=1`);
