@@ -454,6 +454,41 @@ describe.skipIf(!hasIntegrationEnvironment).sequential(
       });
       expect(duplicate.error).not.toBeNull();
 
+      const approvedDuplicate = await tenantA.client.rpc(
+        "create_customer_with_duplicate_override",
+        {
+          p_organization_id: tenantA.organizationId,
+          p_customer: {
+            code: `APPROVED-DUPLICATE-${runId}`,
+            name: "Approved exact duplicate",
+            tax_id: "0101234501",
+          },
+          p_tag_ids: [],
+          p_duplicate_reference_id: tenantA.customerIds[0],
+          p_reason: "Separate legal profile approved by integration test",
+        },
+      );
+      expect(approvedDuplicate.error).toBeNull();
+      const approvedDuplicateId = idFrom(
+        rpcRecord(approvedDuplicate.data, "approved duplicate"),
+      );
+      const overrideMetadata = await tenantA.client
+        .from("customers")
+        .select(
+          "duplicate_reference_id,duplicate_override_reason,duplicate_override_by,duplicate_override_at",
+        )
+        .eq("organization_id", tenantA.organizationId)
+        .eq("id", approvedDuplicateId)
+        .single();
+      expect(overrideMetadata.error).toBeNull();
+      expect(overrideMetadata.data).toMatchObject({
+        duplicate_reference_id: tenantA.customerIds[0],
+        duplicate_override_by: tenantA.userId,
+      });
+      expect(overrideMetadata.data?.duplicate_override_at).toEqual(
+        expect.any(String),
+      );
+
       const raceTaxCode = "0107777777";
       const raceResults = await Promise.all([
         tenantA.client.rpc("create_customer", {
@@ -484,7 +519,7 @@ describe.skipIf(!hasIntegrationEnvironment).sequential(
           deleted_at: new Date().toISOString(),
           updated_by: tenantA.userId,
         })
-        .in("id", [individualId, raceWinnerId]);
+        .in("id", [individualId, raceWinnerId, approvedDuplicateId]);
       expect(cleanup.error).toBeNull();
 
       const sameTaxAcrossTenants = await tenantB.client

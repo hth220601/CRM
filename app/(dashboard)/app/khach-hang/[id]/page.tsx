@@ -44,9 +44,17 @@ export default async function CustomerDetailPage({
 
   const rawTab = (await searchParams).tab;
   const tabValue = Array.isArray(rawTab) ? rawTab[0] : rawTab;
-  const activeTab = knownTabs.has(tabValue as CustomerDetailTab)
+  const canViewDuplicates = hasPermission(
+    session.context.permissions,
+    "customer.duplicate.view",
+  );
+  const requestedTab = knownTabs.has(tabValue as CustomerDetailTab)
     ? (tabValue as CustomerDetailTab)
     : "overview";
+  const activeTab =
+    requestedTab === "duplicates" && !canViewDuplicates
+      ? "overview"
+      : requestedTab;
   const canWrite = hasPermission(
     session.context.permissions,
     "customers.write",
@@ -74,6 +82,7 @@ export default async function CustomerDetailPage({
       suggestions={suggestions}
       canWrite={canWrite}
       canDelete={hasPermission(session.context.permissions, "customers.delete")}
+      canViewDuplicates={canViewDuplicates}
       customFields={customFields}
       mentionableMembers={mentionableMembers}
     />

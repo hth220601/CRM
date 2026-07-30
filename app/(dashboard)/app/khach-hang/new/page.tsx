@@ -23,7 +23,14 @@ export default async function NewCustomerPage() {
         title="Thêm khách hàng"
         description="Tạo hồ sơ doanh nghiệp trong workspace hiện tại. Mã khách hàng có thể được cấp tự động."
       />
-      <CustomerForm action={createCustomerAction} options={options} />
+      <CustomerForm
+        action={createCustomerAction}
+        options={options}
+        canOverrideDuplicate={hasPermission(
+          session.context.permissions,
+          "customer.duplicate.override",
+        )}
+      />
     </div>
   );
 }

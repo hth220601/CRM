@@ -1187,7 +1187,7 @@ export async function getCustomerDuplicateSuggestions(
   const { data: sourceData, error: sourceError } = await supabase
     .from("customers")
     .select(
-      "id, code, name, tax_id, normalized_tax_id, email, normalized_email, phone, normalized_phone, website",
+      "id, code, name, short_name, trading_name, tax_id, normalized_tax_id, email, normalized_email, phone, normalized_phone, website, billing_address",
     )
     .eq("organization_id", context.organizationId)
     .eq("id", customerId)
@@ -1210,7 +1210,7 @@ export async function getCustomerDuplicateSuggestions(
     if (typeof rawValue !== "string" || !rawValue) continue;
     const { data, error } = await supabase
       .from("customers")
-      .select("id, code, name, tax_id, email, phone, website")
+      .select("id, code, name, short_name, trading_name, tax_id, email, phone, website, billing_address")
       .eq("organization_id", context.organizationId)
       .eq(column, rawValue)
       .neq("id", customerId)
@@ -1230,7 +1230,7 @@ export async function getCustomerDuplicateSuggestions(
     const escaped = firstWord.replace(/[%_\\]/g, "\\$&");
     const { data, error } = await supabase
       .from("customers")
-      .select("id, code, name, tax_id, email, phone, website")
+      .select("id, code, name, short_name, trading_name, tax_id, email, phone, website, billing_address")
       .eq("organization_id", context.organizationId)
       .neq("id", customerId)
       .is("deleted_at", null)
@@ -1249,6 +1249,19 @@ export async function getCustomerDuplicateSuggestions(
       const score = scoreCustomerDuplicate(
         {
           name: sourceName,
+          shortName:
+            typeof source.short_name === "string" ? source.short_name : undefined,
+          tradingName:
+            typeof source.trading_name === "string"
+              ? source.trading_name
+              : undefined,
+          address:
+            source.billing_address &&
+            typeof source.billing_address === "object" &&
+            !Array.isArray(source.billing_address) &&
+            "line1" in source.billing_address
+              ? String(source.billing_address.line1 ?? "")
+              : undefined,
           taxCode:
             typeof source.tax_id === "string" ? source.tax_id : undefined,
           email: typeof source.email === "string" ? source.email : undefined,
@@ -1258,6 +1271,21 @@ export async function getCustomerDuplicateSuggestions(
         },
         {
           name: String(candidate.name),
+          shortName:
+            typeof candidate.short_name === "string"
+              ? candidate.short_name
+              : undefined,
+          tradingName:
+            typeof candidate.trading_name === "string"
+              ? candidate.trading_name
+              : undefined,
+          address:
+            candidate.billing_address &&
+            typeof candidate.billing_address === "object" &&
+            !Array.isArray(candidate.billing_address) &&
+            "line1" in candidate.billing_address
+              ? String(candidate.billing_address.line1 ?? "")
+              : undefined,
           taxCode:
             typeof candidate.tax_id === "string"
               ? candidate.tax_id

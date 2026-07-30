@@ -20,6 +20,10 @@ repository chưa có tag release. Version hiện tại trong `package.json` là
   trùng đã tồn tại.
 - Permission `customer.tax_lookup.use`, RLS cho cache và audit metadata nguồn tra cứu
   trên hồ sơ khách hàng.
+- Phát hiện exact/potential duplicate theo tenant, gồm MST chính/chi nhánh và các tín
+  hiệu tên, liên hệ, website, địa chỉ; tự động lưu gợi ý đối soát sau khi tạo.
+- Luồng override duplicate dành cho permission `customer.duplicate.override`, bắt
+  buộc hồ sơ tham chiếu và lý do, lưu đầy đủ người thực hiện/thời điểm và audit.
 
 - Nền tảng Next.js App Router, TypeScript strict, Supabase SSR và UI tiếng Việt.
 - Auth mật khẩu/magic link/reset, onboarding atomic, lời mời và multi-workspace.

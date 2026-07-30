@@ -15,12 +15,16 @@ import {
 } from "@/src/lib/security/request";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
 import { parseTaxCode } from "@/src/lib/tax-code";
-import { resolveTenantSession } from "@/src/lib/tenant/context";
+import {
+  resolveTenantSession,
+  type ActiveTenantContext,
+} from "@/src/lib/tenant/context";
 import { getCustomerDuplicateSuggestions } from "@/src/server/queries/customers";
 import {
   resolveCustomerTaxPolicy,
   validateTaxCodeForPolicy,
 } from "@/src/server/services/customers/tax-policy";
+import { DuplicateCustomerService } from "@/src/server/services/customers";
 import {
   dryRunCustomerImport,
   getCustomerImport,
@@ -398,7 +402,7 @@ function mutationError(
           : "INTERNAL",
     error:
       code === "23505"
-        ? "Thông tin định danh hoặc mã khách hàng đã tồn tại."
+        ? "Khách hàng có mã số thuế này vừa được tạo bởi một người dùng khác."
         : message,
   };
 }
@@ -431,6 +435,32 @@ async function recordCustomerTaxLookup(
     p_reference_id: metadata.referenceId,
     p_fields_updated: metadata.fieldsUpdated,
   });
+}
+
+async function persistCustomerDuplicateSuggestions(
+  context: ActiveTenantContext,
+  customerId: string,
+  supabase: NonNullable<
+    Awaited<ReturnType<typeof createServerSupabaseClient>>
+  >,
+) {
+  const suggestions = await getCustomerDuplicateSuggestions(context, customerId);
+  if (suggestions.length === 0) return;
+  await supabase.from("duplicate_candidates").upsert(
+    suggestions.map((suggestion) => ({
+      organization_id: context.organizationId,
+      entity_type: "customer",
+      source_entity_id: customerId,
+      candidate_entity_id: suggestion.id,
+      confidence: suggestion.score,
+      matched_fields: suggestion.matchedFields,
+      status: "pending",
+    })),
+    {
+      onConflict:
+        "organization_id,entity_type,source_entity_id,candidate_entity_id",
+    },
+  );
 }
 
 function customerTagIds(formData: FormData) {
@@ -471,11 +501,61 @@ export async function createCustomerAction(
     parsed.data,
   );
   if (taxCodeError) return taxCodeError;
-  const { data, error } = await supabase.rpc("create_customer_with_relations", {
-    p_organization_id: context.organizationId,
-    p_customer: customerPayload(parsed.data, context.membershipId),
-    p_tag_ids: customerTagIds(formData),
-  });
+  const duplicateService = new DuplicateCustomerService(
+    supabase,
+    context.organizationId,
+  );
+  const exactDuplicate = await duplicateService.findExactDuplicate(
+    parsed.data.taxId,
+  );
+  const overrideRequested = formData.get("duplicateOverride") === "on";
+  const overrideReason = sanitizePlainText(
+    text(formData, "duplicateOverrideReason"),
+    500,
+  );
+  const duplicateReferenceId = text(formData, "duplicateReferenceId");
+
+  if (exactDuplicate && !overrideRequested) {
+    return {
+      ok: false,
+      code: "CONFLICT",
+      error: `Mã số thuế này đã thuộc hồ sơ ${exactDuplicate.code} · ${exactDuplicate.name}.`,
+      fieldErrors: {
+        taxId: ["Mở hồ sơ hiện có hoặc dùng quyền override kèm lý do."],
+      },
+    };
+  }
+  if (overrideRequested) {
+    if (
+      !exactDuplicate ||
+      duplicateReferenceId !== exactDuplicate.id ||
+      overrideReason.length < 3 ||
+      !duplicateService.canOverrideDuplicate(context.permissions)
+    ) {
+      return {
+        ok: false,
+        code: "FORBIDDEN",
+        error:
+          "Yêu cầu tạo hồ sơ trùng không hợp lệ hoặc bạn không có quyền override.",
+      };
+    }
+  }
+
+  const payload = customerPayload(parsed.data, context.membershipId);
+  const tags = customerTagIds(formData);
+  const { data, error } = overrideRequested
+    ? await supabase.rpc("create_customer_with_duplicate_override", {
+        p_organization_id: context.organizationId,
+        p_customer: payload,
+        p_tag_ids: tags,
+        p_duplicate_reference_id: duplicateReferenceId,
+        p_reason: overrideReason,
+      })
+    : await supabase.rpc("create_customer_with_relations", {
+        p_organization_id: context.organizationId,
+        p_customer: payload,
+        p_tag_ids: tags,
+      });
   if (error) {
     return mutationError(
       "Chưa thể tạo khách hàng. Vui lòng thử lại.",
@@ -494,6 +574,7 @@ export async function createCustomerAction(
     customerId,
     formData,
   );
+  await persistCustomerDuplicateSuggestions(context, customerId, supabase);
   revalidatePath("/app/khach-hang");
   redirect(`/app/khach-hang/${customerId}?created=1`);
 }
@@ -790,6 +871,9 @@ export async function saveCustomerDuplicateSuggestionsAction(
     redirect(`/app/khach-hang/${customerId}?tab=duplicates&error=forbidden`);
   }
   const { context, supabase } = authorized;
+  if (!hasPermission(context.permissions, "customer.duplicate.view")) {
+    redirect(`/app/khach-hang/${customerId}?error=forbidden`);
+  }
   const suggestions = await getCustomerDuplicateSuggestions(context, customerId);
   if (suggestions.length > 0) {
     const { error } = await supabase.from("duplicate_candidates").upsert(
@@ -832,6 +916,9 @@ export async function dismissCustomerDuplicateAction(
     redirect(`/app/khach-hang/${customerId}?tab=duplicates&error=forbidden`);
   }
   const { context, supabase } = authorized;
+  if (!hasPermission(context.permissions, "customer.duplicate.view")) {
+    redirect(`/app/khach-hang/${customerId}?error=forbidden`);
+  }
   await supabase
     .from("duplicate_candidates")
     .update({
@@ -872,6 +959,9 @@ export async function mergeCustomersAction(
     );
   }
   const { context, supabase } = authorized;
+  if (!hasPermission(context.permissions, "customer.duplicate.view")) {
+    redirect(`/app/khach-hang/${survivorCustomerId}?error=forbidden`);
+  }
   const fieldValues: Record<string, string> = {};
   for (const field of [
     "name",

@@ -9,7 +9,7 @@ Cập nhật gần nhất: 30/07/2026 (Asia/Ho_Chi_Minh)
 | 0 — Audit repository | Hoàn thành | Đã rà soát Git, Next.js/npm, schema và 41 migration, RLS, permission, tenant resolver, Customer, Product, Search, Customer Import và toàn bộ test hiện có. |
 | 1 — Tax Code Foundation | Hoàn thành, đã migrate production | Normalizer có cấu trúc, chính sách theo loại khách hàng/workspace, trigger + unique index và validation tại form/server/import đã hoạt động. |
 | 2 — Tax Lookup | Hoàn thành, đã migrate production | Provider abstraction, API server-side, timeout/cache/rate limit, tự điền không ghi đè, cảnh báo trùng, manual fallback và audit metadata đã hoạt động. |
-| 3 — Duplicate Customer | Chưa bắt đầu | Đã có fuzzy scoring và duplicate review/merge; còn thiếu unique constraint MST, override permission và race-condition contract mới. |
+| 3 — Duplicate Customer | Hoàn thành, đã migrate production | Exact/potential duplicate, cảnh báo tại form và hồ sơ, override có quyền/lý do/audit, unique index an toàn và race-condition contract đã hoạt động. |
 | 4 — Customer Workspace | Chưa bắt đầu | Customer Detail đã có dữ liệu 360; cần bổ sung Quick Actions, context và mini workflows. |
 | 5 — Smart Customer Search | Chưa bắt đầu | Đã có trigram, FTS và normalization tiếng Việt; cần hợp nhất component và ranking dùng chung. |
 | 6 — Customer Mini Card | Chưa bắt đầu | Chưa có component/service chuyên dụng. |
@@ -69,6 +69,22 @@ Cập nhật gần nhất: 30/07/2026 (Asia/Ho_Chi_Minh)
   `202607300003_customer_tax_lookup.sql`.
 - Quality gate tại mốc này: lint đạt; typecheck đạt; 120/120 unit test đạt;
   11/11 integration test Supabase đạt.
+
+### Kết quả Milestone 3
+
+- `DuplicateCustomerService` kiểm tra exact duplicate theo tenant/MST chuẩn hóa trước
+  khi lưu; database partial unique index vẫn là lớp bảo vệ cuối cho race condition.
+- Scoring potential duplicate hỗ trợ MST chính/chi nhánh, tên có/không dấu, tên viết
+  tắt, tên giao dịch, email, điện thoại, website và địa chỉ.
+- Form cảnh báo hồ sơ exact duplicate, cho mở hồ sơ hiện hữu; mặc định chặn tạo mới.
+- Chỉ user có `customer.duplicate.override` mới thấy luồng tiếp tục tạo; lý do, hồ sơ
+  tham chiếu, người duyệt và thời điểm là bắt buộc, được kiểm tra tại RPC và ghi audit.
+- Hệ thống không tự merge. Gợi ý potential được lưu vào hàng đợi đối soát để mở, hợp
+  nhất có lý do hoặc đánh dấu không trùng.
+- Migration production đã áp dụng:
+  `202607300004_customer_duplicate_override.sql`.
+- Quality gate tại mốc này: lint đạt; typecheck đạt; 122/122 unit test đạt;
+  11/11 integration test Supabase đạt, gồm exact duplicate, override và race condition.
 
 ## Trạng thái tổng thể
 

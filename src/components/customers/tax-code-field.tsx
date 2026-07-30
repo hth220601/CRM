@@ -92,10 +92,12 @@ function setUncontrolledField(id: string, value: string) {
 }
 
 export function TaxCodeField({
+  canOverrideDuplicate,
   defaultValue,
   invalid,
   required,
 }: {
+  canOverrideDuplicate: boolean;
   defaultValue: string;
   invalid: boolean;
   required: boolean;
@@ -106,6 +108,7 @@ export function TaxCodeField({
   const [duplicate, setDuplicate] =
     useState<LookupResponse["duplicate"]>(null);
   const [conflicts, setConflicts] = useState<string[]>([]);
+  const [overrideEnabled, setOverrideEnabled] = useState(false);
   const [metadata, setMetadata] = useState<LookupMetadata | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const touchedRef = useRef(false);
@@ -154,6 +157,7 @@ export function TaxCodeField({
       setLookupState(payload.status);
       setMessage(payload.message);
       setDuplicate(payload.duplicate);
+      setOverrideEnabled(false);
       const updated: string[] = [];
       if (payload.status === "found" && payload.company) {
         setTaxCode(payload.company.taxCode);
@@ -236,6 +240,7 @@ export function TaxCodeField({
             setLookupState("idle");
             setMessage("");
             setDuplicate(null);
+            setOverrideEnabled(false);
             setMetadata(null);
           }}
           placeholder="Ví dụ: 0101234567 hoặc 0101234567-001"
@@ -292,6 +297,42 @@ export function TaxCodeField({
           >
             Mở hồ sơ khách hàng hiện có
           </Link>
+          {canOverrideDuplicate ? (
+            <div className="mt-3 border-t border-warning/25 pt-3">
+              <label className="flex items-start gap-2 font-medium">
+                <input
+                  type="checkbox"
+                  name="duplicateOverride"
+                  value="on"
+                  checked={overrideEnabled}
+                  onChange={(event) =>
+                    setOverrideEnabled(event.currentTarget.checked)
+                  }
+                  className="mt-0.5 size-4"
+                />
+                Tôi xác nhận đây là hồ sơ riêng và cần tiếp tục tạo bản ghi trùng.
+              </label>
+              <input
+                type="hidden"
+                name="duplicateReferenceId"
+                value={duplicate.id}
+              />
+              {overrideEnabled ? (
+                <textarea
+                  name="duplicateOverrideReason"
+                  required
+                  minLength={3}
+                  maxLength={500}
+                  placeholder="Nhập lý do bắt buộc để lưu vào nhật ký kiểm toán"
+                  className="mt-2 min-h-20 w-full rounded-xl border border-warning/40 bg-surface px-3 py-2 text-sm outline-none focus:border-primary"
+                />
+              ) : null}
+            </div>
+          ) : (
+            <p className="mt-2 text-muted">
+              Bạn không có quyền tạo thêm hồ sơ trùng mã số thuế này.
+            </p>
+          )}
         </div>
       ) : null}
 

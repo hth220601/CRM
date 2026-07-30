@@ -1,6 +1,9 @@
 export interface DuplicateCustomer {
+  readonly address?: string | null;
   readonly name?: string | null;
+  readonly shortName?: string | null;
   readonly taxCode?: string | null;
+  readonly tradingName?: string | null;
   readonly email?: string | null;
   readonly phone?: string | null;
   readonly website?: string | null;
@@ -151,6 +154,16 @@ export function scoreCustomerDuplicate(
     website: optionalNormalized(right.website, normalizeWebsite),
   };
 
+  const leftPrimaryTaxCode =
+    normalizedLeft.taxCode.length === 10 || normalizedLeft.taxCode.length === 13
+      ? normalizedLeft.taxCode.slice(0, 10)
+      : "";
+  const rightPrimaryTaxCode =
+    normalizedRight.taxCode.length === 10 ||
+    normalizedRight.taxCode.length === 13
+      ? normalizedRight.taxCode.slice(0, 10)
+      : "";
+
   const compareIdentifier = (
     field: keyof typeof normalizedLeft,
     weight: number,
@@ -161,6 +174,13 @@ export function scoreCustomerDuplicate(
     if (leftValue === rightValue) {
       score += weight;
       matchedFields.push(field);
+    } else if (
+      field === "taxCode" &&
+      leftPrimaryTaxCode &&
+      leftPrimaryTaxCode === rightPrimaryTaxCode
+    ) {
+      score += 45;
+      matchedFields.push("primaryTaxCode");
     } else if (field === "taxCode") {
       conflictingFields.push(field);
     }
@@ -183,6 +203,33 @@ export function scoreCustomerDuplicate(
     score += 15;
   } else if (nameSimilarity >= 50) {
     score += 8;
+  }
+
+  const shortNameSimilarity =
+    left.shortName && right.shortName
+      ? duplicateTextSimilarity(left.shortName, right.shortName)
+      : 0;
+  if (shortNameSimilarity === 100) {
+    score += 15;
+    matchedFields.push("shortName");
+  }
+
+  const tradingNameSimilarity =
+    left.tradingName && right.tradingName
+      ? duplicateTextSimilarity(left.tradingName, right.tradingName)
+      : 0;
+  if (tradingNameSimilarity >= 85) {
+    score += tradingNameSimilarity === 100 ? 20 : 15;
+    matchedFields.push("tradingName");
+  }
+
+  const addressSimilarity =
+    left.address && right.address
+      ? duplicateTextSimilarity(left.address, right.address)
+      : 0;
+  if (addressSimilarity >= 80) {
+    score += addressSimilarity === 100 ? 15 : 10;
+    matchedFields.push("address");
   }
 
   const hasTaxConflict = conflictingFields.includes("taxCode");

@@ -111,4 +111,44 @@ describe("duplicate scoring", () => {
     expect(result.confidence).not.toBe("exact");
     expect(result.confidence).not.toBe("likely");
   });
+
+  it("flags the same primary tax code with different branch suffixes", () => {
+    const result = scoreCustomerDuplicate(
+      {
+        name: "Công ty Bio Việt Nam - Chi nhánh Hà Nội",
+        taxCode: "0101234567-001",
+      },
+      {
+        name: "Công ty Bio Việt Nam - Chi nhánh Đà Nẵng",
+        taxCode: "0101234567-002",
+      },
+    );
+
+    expect(result.matchedFields).toContain("primaryTaxCode");
+    expect(result.conflictingFields).not.toContain("taxCode");
+    expect(result.score).toBeGreaterThanOrEqual(45);
+    expect(result.confidence).not.toBe("none");
+  });
+
+  it("uses short, trading and address names as supporting signals", () => {
+    const result = scoreCustomerDuplicate(
+      {
+        name: "Bio Việt Nam Holdings",
+        shortName: "BIO VN",
+        tradingName: "Bio Vietnam",
+        address: "12 Nguyễn Huệ, Quận 1",
+      },
+      {
+        name: "Bio Viet Nam Holding",
+        shortName: "BIO VN",
+        tradingName: "Bio Vietnam",
+        address: "12 Nguyen Hue, Quan 1",
+      },
+    );
+
+    expect(result.matchedFields).toEqual(
+      expect.arrayContaining(["shortName", "tradingName", "address"]),
+    );
+    expect(result.score).toBeGreaterThanOrEqual(65);
+  });
 });

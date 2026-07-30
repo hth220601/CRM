@@ -39,6 +39,7 @@ export default async function EditCustomerPage({
         action={updateCustomerAction.bind(null, id)}
         options={options}
         customer={customer}
+        canOverrideDuplicate={false}
       />
     </div>
   );

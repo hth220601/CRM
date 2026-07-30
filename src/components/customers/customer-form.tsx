@@ -60,10 +60,12 @@ function initialBillingAddress(customer?: CustomerDetail) {
 
 export function CustomerForm({
   action,
+  canOverrideDuplicate = false,
   options,
   customer,
 }: {
   action: CustomerFormAction;
+  canOverrideDuplicate?: boolean;
   options: CustomerFormOptions;
   customer?: CustomerDetail;
 }) {
@@ -146,6 +148,7 @@ export function CustomerForm({
               Mã số thuế{taxCodeRequired ? " *" : ""}
             </Label>
             <TaxCodeField
+              canOverrideDuplicate={canOverrideDuplicate && !customer}
               defaultValue={customer?.taxId ?? ""}
               required={taxCodeRequired}
               invalid={!state.ok && Boolean(state.fieldErrors?.taxId)}

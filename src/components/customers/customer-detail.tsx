@@ -689,6 +689,7 @@ export function CustomerDetail({
   currencyCode,
   suggestions,
   canWrite,
+  canViewDuplicates,
   canDelete,
   customFields,
   mentionableMembers,
@@ -698,6 +699,7 @@ export function CustomerDetail({
   currencyCode: string;
   suggestions: CustomerDuplicateSuggestion[];
   canWrite: boolean;
+  canViewDuplicates: boolean;
   canDelete: boolean;
   customFields: EntityCustomField[];
   mentionableMembers: Array<{ userId: string; displayName: string }>;
@@ -786,7 +788,9 @@ export function CustomerDetail({
         className="flex gap-1 overflow-x-auto rounded-2xl border bg-surface p-1.5 shadow-card"
         aria-label="Hồ sơ khách hàng"
       >
-        {tabs.map((tab) => (
+        {tabs
+          .filter((tab) => tab.key !== "duplicates" || canViewDuplicates)
+          .map((tab) => (
           <Link
             key={tab.key}
             href={`/app/khach-hang/${customer.id}?tab=${tab.key}`}
@@ -798,7 +802,7 @@ export function CustomerDetail({
           >
             {tab.label}
           </Link>
-        ))}
+          ))}
       </nav>
 
       {activeTab === "overview" ? (
@@ -828,7 +832,7 @@ export function CustomerDetail({
           canWrite={canWrite}
         />
       ) : null}
-      {activeTab === "duplicates" ? (
+      {activeTab === "duplicates" && canViewDuplicates ? (
         <Duplicates
           customer={customer}
           suggestions={suggestions}
