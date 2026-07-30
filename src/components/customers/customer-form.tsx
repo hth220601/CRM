@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Save } from "lucide-react";
 import { SubmitButton } from "@/src/components/auth/submit-button";
 import { Alert } from "@/src/components/ui/alert";
@@ -68,6 +68,16 @@ export function CustomerForm({
 }) {
   const [state, formAction] = useActionState(action, initialState);
   const selectedTags = new Set(customer?.tags.map((tag) => tag.id) ?? []);
+  const [selectedCustomerTypeId, setSelectedCustomerTypeId] = useState(
+    customer?.customerTypeId ?? "",
+  );
+  const selectedCustomerType = options.customerTypes.find(
+    (option) => option.id === selectedCustomerTypeId,
+  );
+  const taxCodeRequired =
+    selectedCustomerType?.taxCodeSubject === "individual"
+      ? options.taxCodePolicy.requireForIndividual
+      : options.taxCodePolicy.requireForBusiness;
 
   return (
     <form action={formAction} className="space-y-6">
@@ -131,13 +141,24 @@ export function CustomerForm({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="taxId">Mã số thuế</Label>
+            <Label htmlFor="taxId">
+              Mã số thuế{taxCodeRequired ? " *" : ""}
+            </Label>
             <Input
               id="taxId"
               name="taxId"
               maxLength={32}
+              required={taxCodeRequired}
               defaultValue={customer?.taxId ?? ""}
+              placeholder="Ví dụ: 0101234567 hoặc 0101234567-001"
+              invalid={!state.ok && Boolean(state.fieldErrors?.taxId)}
             />
+            <FieldError state={state} name="taxId" />
+            <p className="text-xs text-muted">
+              {taxCodeRequired
+                ? "Bắt buộc theo chính sách của workspace và loại khách hàng."
+                : "Không bắt buộc đối với loại khách hàng này."}
+            </p>
           </div>
 
           <div className="space-y-2">
@@ -146,6 +167,9 @@ export function CustomerForm({
               id="customerTypeId"
               name="customerTypeId"
               defaultValue={customer?.customerTypeId ?? ""}
+              onChange={(event) =>
+                setSelectedCustomerTypeId(event.currentTarget.value)
+              }
               className={selectClassName}
             >
               <option value="">Chưa phân loại</option>

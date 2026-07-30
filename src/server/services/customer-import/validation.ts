@@ -128,10 +128,19 @@ function validateMappedRows(
 }
 
 interface ImportMetadata {
-  customerTypes: Array<{ id: string; key: string; name: string }>;
+  customerTypes: Array<{
+    id: string;
+    key: string;
+    name: string;
+    taxCodeSubject: "business" | "individual";
+  }>;
   sources: Array<{ id: string; key: string; name: string }>;
   tags: Array<{ id: string; name: string }>;
   membershipIds: Set<string>;
+  taxCodePolicy: {
+    requireForBusiness: boolean;
+    requireForIndividual: boolean;
+  };
 }
 
 async function loadImportMetadata(
@@ -139,11 +148,17 @@ async function loadImportMetadata(
 ): Promise<ImportMetadata> {
   const supabase = await createServerSupabaseClient();
   if (!supabase) throw new Error("Supabase chưa được cấu hình.");
-  const [typesResult, sourcesResult, tagsResult, membershipsResult] =
+  const [
+    typesResult,
+    sourcesResult,
+    tagsResult,
+    membershipsResult,
+    settingsResult,
+  ] =
     await Promise.all([
       supabase
         .from("customer_types")
-        .select("id, key, name")
+        .select("id, key, name, tax_code_subject")
         .eq("organization_id", organizationId)
         .eq("is_active", true)
         .is("deleted_at", null),
@@ -163,19 +178,29 @@ async function loadImportMetadata(
         .select("id")
         .eq("organization_id", organizationId)
         .eq("status", "active"),
+      supabase
+        .from("organization_settings")
+        .select(
+          "require_tax_code_for_business_customer, require_tax_code_for_individual_customer",
+        )
+        .eq("organization_id", organizationId)
+        .single(),
     ]);
   const error =
     typesResult.error ||
     sourcesResult.error ||
     tagsResult.error ||
-    membershipsResult.error;
+    membershipsResult.error ||
+    settingsResult.error;
   if (error) throw new Error(`Không thể tải danh mục import: ${error.message}`);
   return {
-    customerTypes: (typesResult.data ?? []) as Array<{
-      id: string;
-      key: string;
-      name: string;
-    }>,
+    customerTypes: (typesResult.data ?? []).map((row) => ({
+      id: row.id as string,
+      key: row.key as string,
+      name: row.name as string,
+      taxCodeSubject:
+        row.tax_code_subject === "individual" ? "individual" : "business",
+    })),
     sources: (sourcesResult.data ?? []) as Array<{
       id: string;
       key: string;
@@ -185,6 +210,12 @@ async function loadImportMetadata(
     membershipIds: new Set(
       (membershipsResult.data ?? []).map((row) => row.id as string),
     ),
+    taxCodePolicy: {
+      requireForBusiness:
+        settingsResult.data?.require_tax_code_for_business_customer !== false,
+      requireForIndividual:
+        settingsResult.data?.require_tax_code_for_individual_customer === true,
+    },
   };
 }
 
@@ -322,6 +353,30 @@ function extendedNormalization(
       row: rowNumber,
       column: "customerType",
       message: `Loại khách hàng "${customerType}" không tồn tại trong workspace.`,
+    });
+  }
+  const customerTypeRecord = metadata.customerTypes.find(
+    (item) => item.id === customerTypeId,
+  );
+  const taxCodeSubject =
+    customerTypeRecord?.taxCodeSubject === "individual"
+      ? "individual"
+      : "business";
+  const taxCodeRequired =
+    taxCodeSubject === "individual"
+      ? metadata.taxCodePolicy.requireForIndividual
+      : metadata.taxCodePolicy.requireForBusiness;
+  const rawTaxCode =
+    typeof input.taxCode === "string" || typeof input.taxCode === "number"
+      ? String(input.taxCode).trim()
+      : "";
+  if (taxCodeRequired && !normalizeTaxCode(rawTaxCode)) {
+    errors.push({
+      code: "missing_required_value",
+      severity: "error",
+      row: rowNumber,
+      column: "taxCode",
+      message: "Vui lòng nhập mã số thuế của khách hàng.",
     });
   }
   const sourceId = source

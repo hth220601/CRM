@@ -8,6 +8,14 @@ repository chưa có tag release. Version hiện tại trong `package.json` là
 
 ### Added
 
+- Bắt đầu đợt nâng cấp Customer Intelligence & Product Import: audit kiến trúc,
+  Tax Code Normalizer có cấu trúc, chính sách MST theo workspace/loại khách hàng và
+  migration nền tảng chống trùng MST theo tenant.
+- Validation MST bắt buộc tại form, server action, import và PostgreSQL trigger;
+  thêm loại khách hàng Cá nhân và cấu hình workspace riêng cho tổ chức/cá nhân.
+- Partial unique index MST theo tenant, kiểm thử race condition và hợp đồng cho phép
+  hai tenant dùng cùng một mã số thuế.
+
 - Nền tảng Next.js App Router, TypeScript strict, Supabase SSR và UI tiếng Việt.
 - Auth mật khẩu/magic link/reset, onboarding atomic, lời mời và multi-workspace.
 - Shared-schema multi-tenancy với composite tenant foreign key, RLS,

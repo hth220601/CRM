@@ -70,6 +70,7 @@ export interface SelectOption {
   name: string;
   key?: string;
   color?: string | null;
+  taxCodeSubject?: "business" | "individual";
 }
 
 export interface MemberOption extends SelectOption {
@@ -82,6 +83,10 @@ export interface CustomerFormOptions {
   tags: SelectOption[];
   teams: SelectOption[];
   members: MemberOption[];
+  taxCodePolicy: {
+    requireForBusiness: boolean;
+    requireForIndividual: boolean;
+  };
 }
 
 export interface CustomerListResult {
@@ -559,11 +564,17 @@ export async function getCustomerFormOptions(
   const supabase = await createServerSupabaseClient();
   if (!supabase) throw new Error("Supabase chưa được cấu hình.");
 
-  const [typesResult, sourcesResult, tagsResult, teamsResult, membersResult] =
-    await Promise.all([
+  const [
+    typesResult,
+    sourcesResult,
+    tagsResult,
+    teamsResult,
+    membersResult,
+    settingsResult,
+  ] = await Promise.all([
       supabase
         .from("customer_types")
-        .select("id, key, name, color")
+        .select("id, key, name, color, tax_code_subject")
         .eq("organization_id", context.organizationId)
         .eq("is_active", true)
         .is("deleted_at", null)
@@ -594,6 +605,13 @@ export async function getCustomerFormOptions(
         .eq("organization_id", context.organizationId)
         .eq("status", "active")
         .order("created_at"),
+      supabase
+        .from("organization_settings")
+        .select(
+          "require_tax_code_for_business_customer, require_tax_code_for_individual_customer",
+        )
+        .eq("organization_id", context.organizationId)
+        .single(),
     ]);
 
   const firstError = [
@@ -602,6 +620,7 @@ export async function getCustomerFormOptions(
     tagsResult.error,
     teamsResult.error,
     membersResult.error,
+    settingsResult.error,
   ].find(Boolean);
   if (firstError) {
     throw new Error(`Không thể tải dữ liệu biểu mẫu: ${firstError.message}`);
@@ -638,6 +657,8 @@ export async function getCustomerFormOptions(
       key: row.key as string,
       name: row.name as string,
       color: (row.color as string | null) ?? null,
+      taxCodeSubject:
+        row.tax_code_subject === "individual" ? "individual" : "business",
     })),
     sources: (sourcesResult.data ?? []).map((row) => ({
       id: row.id as string,
@@ -658,6 +679,12 @@ export async function getCustomerFormOptions(
       userId: row.user_id,
       name: names.get(row.user_id) ?? "Thành viên",
     })),
+    taxCodePolicy: {
+      requireForBusiness:
+        settingsResult.data?.require_tax_code_for_business_customer !== false,
+      requireForIndividual:
+        settingsResult.data?.require_tax_code_for_individual_customer === true,
+    },
   };
 }
 

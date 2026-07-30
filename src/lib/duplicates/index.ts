@@ -56,13 +56,7 @@ export function normalizePhone(value: string): string {
   return digits;
 }
 
-export function normalizeTaxCode(value: string): string {
-  return value
-    .trim()
-    .normalize("NFKC")
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, "");
-}
+export { normalizeTaxCode };
 
 export function normalizeWebsite(value: string): string {
   const trimmed = value.trim().normalize("NFKC");
@@ -212,3 +206,4 @@ export function scoreCustomerDuplicate(
     nameSimilarity,
   });
 }
+import { normalizeTaxCode } from "@/src/lib/tax-code";

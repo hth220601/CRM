@@ -1,6 +1,57 @@
 # BioCRM — Tiến độ triển khai
 
-Cập nhật gần nhất: 25/07/2026 (Asia/Ho_Chi_Minh)
+Cập nhật gần nhất: 30/07/2026 (Asia/Ho_Chi_Minh)
+
+## Đợt nâng cấp Customer Intelligence & Product Import — 30/07/2026
+
+| Milestone | Trạng thái | Kết quả |
+| --- | --- | --- |
+| 0 — Audit repository | Hoàn thành | Đã rà soát Git, Next.js/npm, schema và 41 migration, RLS, permission, tenant resolver, Customer, Product, Search, Customer Import và toàn bộ test hiện có. |
+| 1 — Tax Code Foundation | Hoàn thành, đã migrate production | Normalizer có cấu trúc, chính sách theo loại khách hàng/workspace, trigger + unique index và validation tại form/server/import đã hoạt động. |
+| 2 — Tax Lookup | Chưa bắt đầu | Repository chưa có credential/provider tra cứu doanh nghiệp hợp pháp; sẽ triển khai abstraction và manual fallback trước. |
+| 3 — Duplicate Customer | Chưa bắt đầu | Đã có fuzzy scoring và duplicate review/merge; còn thiếu unique constraint MST, override permission và race-condition contract mới. |
+| 4 — Customer Workspace | Chưa bắt đầu | Customer Detail đã có dữ liệu 360; cần bổ sung Quick Actions, context và mini workflows. |
+| 5 — Smart Customer Search | Chưa bắt đầu | Đã có trigram, FTS và normalization tiếng Việt; cần hợp nhất component và ranking dùng chung. |
+| 6 — Customer Mini Card | Chưa bắt đầu | Chưa có component/service chuyên dụng. |
+| 7 — Global Search | Chưa bắt đầu | Đã có RPC tìm nhiều entity và trang tìm kiếm; cần dialog, keyboard navigation, recent search và permission mới. |
+| 8 — Product Import | Chưa bắt đầu | Product CRUD/catalog đã hoàn chỉnh nhưng chưa có import sản phẩm end-to-end. |
+| 9 — Hardening | Chưa bắt đầu | Sẽ thực hiện sau khi hoàn thành các milestone chức năng. |
+
+### Kết quả Milestone 0
+
+- Nhánh làm việc: `main`; worktree sạch trước khi bắt đầu đợt nâng cấp.
+- Runtime: Node.js 24, npm, Next.js App Router 16.2.11, React 19, TypeScript strict.
+- Database: Supabase PostgreSQL shared-schema multi-tenant; `organization_id` được xác
+  định từ authenticated membership, RLS và scoped RPC đã có.
+- Customer: CRUD atomic, soft delete, audit, duplicate scoring, merge, import/export
+  và rollback khách hàng đã có; MST vẫn là optional và chưa có unique index riêng.
+- Product: CRUD/catalog/price list đã có; chưa có Product Import.
+- Search: đã có `pg_trgm`, GIN `search_vector`, normalization không dấu và RPC global
+  search; UI dùng chung/keyboard workflow chưa hoàn thiện.
+- Dữ liệu production được kiểm tra chỉ đọc trước migration: 79 MST đang hoạt động,
+  không có nhóm trùng trong cùng workspace.
+- Không phát hiện secret được commit vào Git; credential vẫn nằm trong môi trường cục
+  bộ/Vercel.
+
+### Kết quả Milestone 1
+
+- `TaxCodeNormalizer` chuẩn hóa Unicode, khoảng trắng, dấu gạch ngang, MST chính và
+  mã đơn vị phụ thuộc; lưu đồng thời dạng hiển thị và các cột generated phục vụ tìm
+  kiếm.
+- MST bắt buộc mặc định với loại khách hàng tổ chức; loại `Cá nhân` dùng chính sách
+  riêng và mặc định không bắt buộc.
+- Quản trị workspace có thể cấu hình hai chính sách tại màn hình Cấu hình; mutation
+  đi qua RPC có permission `organization.manage` và audit log.
+- Validation đã áp dụng ở form tạo/sửa, server action, customer import và trigger
+  PostgreSQL. API/RPC trực tiếp không thể bỏ qua business rule.
+- Partial unique index
+  `customers_tax_code_active_unique (organization_id, normalized_tax_code)` chặn
+  exact duplicate và race condition, nhưng vẫn cho phép hai tenant dùng cùng MST.
+- Migration production đã áp:
+  `202607300001_customer_tax_foundation.sql` và
+  `202607300002_customer_tax_policy_rpc.sql`.
+- Quality gate: lint đạt; typecheck đạt; 114/114 unit test đạt; 11/11 integration
+  test Supabase đạt; production build Next.js đạt ngày 30/07/2026.
 
 ## Trạng thái tổng thể
 

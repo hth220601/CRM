@@ -55,6 +55,8 @@ export const organizationSettingsSchema = z.object({
       }
     }, "Múi giờ không hợp lệ."),
   defaultVatRate: z.coerce.number().min(0).max(100),
+  requireTaxCodeForBusiness: z.boolean(),
+  requireTaxCodeForIndividual: z.boolean(),
   pdfTemplateKey: z.enum(["standard", "compact", "formal"]),
   emailSenderName: nullableText(120),
 });

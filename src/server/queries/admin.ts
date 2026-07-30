@@ -27,6 +27,8 @@ export interface OrganizationSettingsData {
   currencyCode: string;
   timezone: string;
   defaultVatRate: string;
+  requireTaxCodeForBusiness: boolean;
+  requireTaxCodeForIndividual: boolean;
   pdfTemplateKey: string;
   emailSenderName: string | null;
 }
@@ -164,7 +166,7 @@ export async function getOrganizationSettings(
     supabase
       .from("organization_settings")
       .select(
-        "organization_id, workspace_name, logo_path, favicon_path, primary_color, address, tax_id, email, phone, customer_code_prefix, quotation_code_prefix, order_code_prefix, locale, currency_code, timezone, default_vat_rate, pdf_template_key, email_sender_name",
+        "organization_id, workspace_name, logo_path, favicon_path, primary_color, address, tax_id, email, phone, customer_code_prefix, quotation_code_prefix, order_code_prefix, locale, currency_code, timezone, default_vat_rate, require_tax_code_for_business_customer, require_tax_code_for_individual_customer, pdf_template_key, email_sender_name",
       )
       .eq("organization_id", context.organizationId)
       .single(),
@@ -208,6 +210,10 @@ export async function getOrganizationSettings(
     currencyCode: settings.currency_code as string,
     timezone: settings.timezone as string,
     defaultVatRate: String(settings.default_vat_rate ?? "0"),
+    requireTaxCodeForBusiness:
+      settings.require_tax_code_for_business_customer !== false,
+    requireTaxCodeForIndividual:
+      settings.require_tax_code_for_individual_customer === true,
     pdfTemplateKey: settings.pdf_template_key as string,
     emailSenderName: (settings.email_sender_name as string | null) ?? null,
   };

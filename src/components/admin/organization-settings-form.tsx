@@ -375,6 +375,40 @@ export function OrganizationSettingsForm({
             />
             <FieldError errors={errors} name="defaultVatRate" />
           </div>
+          <label className="flex min-h-20 cursor-pointer items-start gap-3 rounded-xl border border-border bg-app/45 p-4 sm:col-span-2 lg:col-span-1">
+            <input
+              type="checkbox"
+              name="requireTaxCodeForBusiness"
+              defaultChecked={settings.requireTaxCodeForBusiness}
+              className="mt-0.5 size-4 rounded border-border accent-primary"
+            />
+            <span>
+              <span className="block text-sm font-semibold">
+                Bắt buộc MST với tổ chức
+              </span>
+              <span className="mt-1 block text-xs leading-5 text-muted">
+                Áp dụng cho doanh nghiệp, bệnh viện, nhà máy, trường học và
+                các khách hàng B2B tương đương.
+              </span>
+            </span>
+          </label>
+          <label className="flex min-h-20 cursor-pointer items-start gap-3 rounded-xl border border-border bg-app/45 p-4 sm:col-span-2 lg:col-span-1">
+            <input
+              type="checkbox"
+              name="requireTaxCodeForIndividual"
+              defaultChecked={settings.requireTaxCodeForIndividual}
+              className="mt-0.5 size-4 rounded border-border accent-primary"
+            />
+            <span>
+              <span className="block text-sm font-semibold">
+                Bắt buộc MST với cá nhân
+              </span>
+              <span className="mt-1 block text-xs leading-5 text-muted">
+                Mặc định tắt; workspace có thể bật khi quy trình nghiệp vụ yêu
+                cầu cá nhân phải có mã số thuế.
+              </span>
+            </span>
+          </label>
         </div>
       </section>
 

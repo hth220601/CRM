@@ -14,8 +14,13 @@ import {
   hashSensitiveKey,
 } from "@/src/lib/security/request";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
+import { parseTaxCode } from "@/src/lib/tax-code";
 import { resolveTenantSession } from "@/src/lib/tenant/context";
 import { getCustomerDuplicateSuggestions } from "@/src/server/queries/customers";
+import {
+  resolveCustomerTaxPolicy,
+  validateTaxCodeForPolicy,
+} from "@/src/server/services/customers/tax-policy";
 import {
   dryRunCustomerImport,
   getCustomerImport,
@@ -276,7 +281,7 @@ function customerPayload(
     trading_name: data.tradingName
       ? sanitizePlainText(data.tradingName, 240)
       : null,
-    tax_id: data.taxId ? sanitizePlainText(data.taxId, 32) : null,
+    tax_id: data.taxId ? parseTaxCode(data.taxId).displayValue : null,
     phone: data.phone ? sanitizePlainText(data.phone, 32) : null,
     email: data.email ?? null,
     website: data.website ?? null,
@@ -309,6 +314,45 @@ function customerPayload(
         }
       : {}),
   };
+}
+
+async function validateCustomerTaxCode(
+  supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>,
+  organizationId: string,
+  data: z.infer<typeof customerInputSchema>,
+): Promise<CustomerActionState | null> {
+  if (!supabase) {
+    return {
+      ok: false,
+      code: "CONFIGURATION",
+      error: "Supabase chưa được cấu hình.",
+    };
+  }
+  try {
+    const policy = await resolveCustomerTaxPolicy(
+      supabase,
+      organizationId,
+      data.customerTypeId,
+    );
+    const taxCodeError = validateTaxCodeForPolicy(data.taxId, policy);
+    return taxCodeError
+      ? {
+          ok: false,
+          code: "VALIDATION",
+          error: "Vui lòng kiểm tra lại thông tin khách hàng.",
+          fieldErrors: { taxId: [taxCodeError] },
+        }
+      : null;
+  } catch (error) {
+    return {
+      ok: false,
+      code: "INTERNAL",
+      error:
+        error instanceof Error
+          ? error.message
+          : "Không thể kiểm tra chính sách mã số thuế.",
+    };
+  }
 }
 
 function mutationError(
@@ -372,6 +416,12 @@ export async function createCustomerAction(
   const authorized = await requireCustomerMutation();
   if (!authorized.authorized) return authorized.error;
   const { context, supabase } = authorized;
+  const taxCodeError = await validateCustomerTaxCode(
+    supabase,
+    context.organizationId,
+    parsed.data,
+  );
+  if (taxCodeError) return taxCodeError;
   const { data, error } = await supabase.rpc("create_customer_with_relations", {
     p_organization_id: context.organizationId,
     p_customer: customerPayload(parsed.data, context.membershipId),
@@ -414,6 +464,12 @@ export async function updateCustomerAction(
   const authorized = await requireCustomerMutation();
   if (!authorized.authorized) return authorized.error;
   const { context, supabase } = authorized;
+  const taxCodeError = await validateCustomerTaxCode(
+    supabase,
+    context.organizationId,
+    parsed.data,
+  );
+  if (taxCodeError) return taxCodeError;
   const { error } = await supabase.rpc("update_customer_with_relations", {
     p_organization_id: context.organizationId,
     p_customer_id: customerId,

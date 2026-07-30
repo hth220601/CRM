@@ -220,6 +220,7 @@ describe.skipIf(!hasIntegrationEnvironment)(
         p_customer: {
           code: `RLS-${label.toUpperCase()}-${runId}`,
           name: `Customer ${label.toUpperCase()}`,
+          tax_id: "0109999999",
         },
       });
       if (customer.error || !customer.data) {
@@ -349,6 +350,7 @@ describe.skipIf(!hasIntegrationEnvironment)(
         organization_id: b.organizationId,
         code: `CROSS-${runId}`,
         name: "Must not be inserted",
+        tax_id: "0108888888",
         created_by: a.userId,
       });
       expect(directInsert.error).not.toBeNull();
@@ -358,6 +360,7 @@ describe.skipIf(!hasIntegrationEnvironment)(
         p_customer: {
           code: `CROSS-RPC-${runId}`,
           name: "Must not be inserted through RPC",
+          tax_id: "0108888888",
         },
       });
       expect(rpcInsert.error).not.toBeNull();

@@ -167,6 +167,8 @@ export async function updateOrganizationSettingsAction(
     currencyCode: stringValue(formData, "currencyCode"),
     timezone: stringValue(formData, "timezone"),
     defaultVatRate: stringValue(formData, "defaultVatRate"),
+    requireTaxCodeForBusiness: formData.has("requireTaxCodeForBusiness"),
+    requireTaxCodeForIndividual: formData.has("requireTaxCodeForIndividual"),
     pdfTemplateKey: stringValue(formData, "pdfTemplateKey"),
     emailSenderName: stringValue(formData, "emailSenderName"),
   });
@@ -223,6 +225,21 @@ export async function updateOrganizationSettingsAction(
       ok: false,
       code: "INTERNAL",
       error: `Chưa thể lưu cấu hình: ${error.message}`,
+    };
+  }
+  const { error: taxPolicyError } = await supabase.rpc(
+    "update_customer_tax_policy",
+    {
+      p_organization_id: context.organizationId,
+      p_require_business: value.requireTaxCodeForBusiness,
+      p_require_individual: value.requireTaxCodeForIndividual,
+    },
+  );
+  if (taxPolicyError) {
+    return {
+      ok: false,
+      code: "INTERNAL",
+      error: `Thông tin chung đã lưu nhưng chưa thể cập nhật chính sách mã số thuế: ${taxPolicyError.message}`,
     };
   }
 

@@ -331,6 +331,7 @@ describe.skipIf(!hasIntegrationEnvironment).sequential(
           p_customer: {
             code: `DOM-${label.toUpperCase()}-${customerNumber}-${runId}`,
             name: `Domain customer ${label.toUpperCase()} ${customerNumber}`,
+            tax_id: `01012345${String(customerNumber).padStart(2, "0")}`,
           },
         });
         if (customer.error || !customer.data) {
@@ -411,6 +412,88 @@ describe.skipIf(!hasIntegrationEnvironment).sequential(
         throw new Error(cleanupFailures.join("\n"));
       }
     }, 45_000);
+
+    it("enforces tenant tax-code policy and exact duplicate race protection", async () => {
+      const missingTaxCode = await tenantA.client.rpc("create_customer", {
+        p_organization_id: tenantA.organizationId,
+        p_customer: {
+          code: `NO-TAX-${runId}`,
+          name: "Business customer without tax code",
+        },
+      });
+      expect(missingTaxCode.error?.message).toContain(
+        "Vui lòng nhập mã số thuế",
+      );
+
+      const individualType = await tenantA.client
+        .from("customer_types")
+        .select("id")
+        .eq("organization_id", tenantA.organizationId)
+        .eq("key", "individual")
+        .single();
+      expect(individualType.error).toBeNull();
+
+      const individual = await tenantA.client.rpc("create_customer", {
+        p_organization_id: tenantA.organizationId,
+        p_customer: {
+          code: `INDIVIDUAL-${runId}`,
+          name: "Individual customer without tax code",
+          customer_type_id: individualType.data!.id,
+        },
+      });
+      expect(individual.error).toBeNull();
+      const individualId = idFrom(rpcRecord(individual.data, "individual"));
+
+      const duplicate = await tenantA.client.rpc("create_customer", {
+        p_organization_id: tenantA.organizationId,
+        p_customer: {
+          code: `DUPLICATE-${runId}`,
+          name: "Exact duplicate tax code",
+          tax_id: "0101234501",
+        },
+      });
+      expect(duplicate.error).not.toBeNull();
+
+      const raceTaxCode = "0107777777";
+      const raceResults = await Promise.all([
+        tenantA.client.rpc("create_customer", {
+          p_organization_id: tenantA.organizationId,
+          p_customer: {
+            code: `RACE-A-${runId}`,
+            name: "Race customer A",
+            tax_id: raceTaxCode,
+          },
+        }),
+        tenantA.client.rpc("create_customer", {
+          p_organization_id: tenantA.organizationId,
+          p_customer: {
+            code: `RACE-B-${runId}`,
+            name: "Race customer B",
+            tax_id: raceTaxCode,
+          },
+        }),
+      ]);
+      expect(raceResults.filter((result) => !result.error)).toHaveLength(1);
+      expect(raceResults.filter((result) => result.error)).toHaveLength(1);
+
+      const raceWinner = raceResults.find((result) => !result.error)!;
+      const raceWinnerId = idFrom(rpcRecord(raceWinner.data, "race winner"));
+      const cleanup = await tenantA.client
+        .from("customers")
+        .update({
+          deleted_at: new Date().toISOString(),
+          updated_by: tenantA.userId,
+        })
+        .in("id", [individualId, raceWinnerId]);
+      expect(cleanup.error).toBeNull();
+
+      const sameTaxAcrossTenants = await tenantB.client
+        .from("customers")
+        .select("id")
+        .eq("normalized_tax_code", "0101234501");
+      expect(sameTaxAcrossTenants.error).toBeNull();
+      expect(sameTaxAcrossTenants.data).toHaveLength(1);
+    });
 
     it("creates contact and opportunity, then moves stage transactionally", async () => {
       const contact = await tenantA.client
@@ -782,6 +865,7 @@ describe.skipIf(!hasIntegrationEnvironment).sequential(
             code: `IMP-${runId}`,
             name: "Imported integration customer",
             email: `imported-${runId}@example.invalid`,
+            tax_id: "0101234503",
           },
           status: "valid",
           errors: [],
@@ -950,6 +1034,7 @@ describe.skipIf(!hasIntegrationEnvironment).sequential(
         p_customer: {
           code: `LIMIT-${runId}`,
           name: "Must be rejected by customer limit",
+          tax_id: "0101234504",
         },
       });
       expect(limitedCreate.error).not.toBeNull();
@@ -972,6 +1057,7 @@ describe.skipIf(!hasIntegrationEnvironment).sequential(
         p_customer: {
           code: `UNLIMITED-${runId}`,
           name: "Tenant B remains unaffected",
+          tax_id: "0101234504",
         },
       });
       expect(unaffectedTenant.error).toBeNull();
