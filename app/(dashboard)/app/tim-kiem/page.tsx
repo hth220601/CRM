@@ -9,6 +9,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { EmptyState } from "@/src/components/entity/empty-state";
+import { CustomerMiniCard } from "@/src/components/customers/customer-mini-card";
 import { PageHeader } from "@/src/components/entity/page-header";
 import { Alert } from "@/src/components/ui/alert";
 import { Badge } from "@/src/components/ui/badge";
@@ -134,10 +135,13 @@ export default async function GlobalSearchPage({
               const meta = ENTITY_META[result.entityType];
               const Icon = meta.icon;
               return (
-                <li key={`${result.entityType}-${result.entityId}`}>
+                <li
+                  key={`${result.entityType}-${result.entityId}`}
+                  className="flex items-center"
+                >
                   <Link
                     href={result.href}
-                    className="group flex items-start gap-4 px-5 py-4 outline-none transition hover:bg-ink/3 focus-visible:bg-primary-soft/45 focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-primary/15"
+                    className="group flex min-w-0 flex-1 items-start gap-4 px-5 py-4 outline-none transition hover:bg-ink/3 focus-visible:bg-primary-soft/45 focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-primary/15"
                   >
                     <span
                       className={`grid size-10 shrink-0 place-items-center rounded-xl ${meta.color}`}
@@ -158,6 +162,14 @@ export default async function GlobalSearchPage({
                       ) : null}
                     </span>
                   </Link>
+                  {result.entityType === "customer" ? (
+                    <span className="pr-4">
+                      <CustomerMiniCard
+                        customerId={result.entityId}
+                        customerName={result.title}
+                      />
+                    </span>
+                  ) : null}
                 </li>
               );
             })}

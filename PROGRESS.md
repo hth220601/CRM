@@ -11,9 +11,9 @@ Cập nhật gần nhất: 30/07/2026 (Asia/Ho_Chi_Minh)
 | 2 — Tax Lookup | Hoàn thành, đã migrate production | Provider abstraction, API server-side, timeout/cache/rate limit, tự điền không ghi đè, cảnh báo trùng, manual fallback và audit metadata đã hoạt động. |
 | 3 — Duplicate Customer | Hoàn thành, đã migrate production | Exact/potential duplicate, cảnh báo tại form và hồ sơ, override có quyền/lý do/audit, unique index an toàn và race-condition contract đã hoạt động. |
 | 4 — Customer Workspace | Hoàn thành, đã migrate production | 10 Quick Actions theo quyền, Customer Context server-side, form khóa khách hàng/liên hệ chính, upload context và audit quick-create đã hoạt động. |
-| 5 — Smart Customer Search | Chưa bắt đầu | Đã có trigram, FTS và normalization tiếng Việt; cần hợp nhất component và ranking dùng chung. |
-| 6 — Customer Mini Card | Chưa bắt đầu | Chưa có component/service chuyên dụng. |
-| 7 — Global Search | Chưa bắt đầu | Đã có RPC tìm nhiều entity và trang tìm kiếm; cần dialog, keyboard navigation, recent search và permission mới. |
+| 5 — Smart Customer Search | Hoàn thành, đã migrate production | Ranking tenant-aware, chuẩn hóa tiếng Việt, component dùng chung, recent result, keyboard UX và chỉ mục tối ưu đã hoạt động. |
+| 6 — Customer Mini Card | Hoàn thành | API theo RLS/quyền, trường tài chính có permission riêng, quick actions, cache và UX desktop/mobile đã hoạt động. |
+| 7 — Global Search | Hoàn thành, đã migrate production | Dialog Ctrl/Cmd+K, debounce/abort, keyboard navigation, recent search, trang chi tiết và permission server/database đã hoạt động. |
 | 8 — Product Import | Chưa bắt đầu | Product CRUD/catalog đã hoàn chỉnh nhưng chưa có import sản phẩm end-to-end. |
 | 9 — Hardening | Chưa bắt đầu | Sẽ thực hiện sau khi hoàn thành các milestone chức năng. |
 
@@ -104,6 +104,21 @@ Cập nhật gần nhất: 30/07/2026 (Asia/Ho_Chi_Minh)
   `202607300005_customer_quick_actions.sql`.
 - Quality gate tại mốc này: lint/typecheck đạt; 125/125 unit test đạt;
   11/11 integration test Supabase đạt, gồm audit Quick Action.
+
+### Kết quả Milestone 5–7
+
+- `CustomerSearch` dùng truy vấn server-side, normalization tiếng Việt không dấu và
+  ranking theo mã/MST/liên hệ/tên/owner; đã thay các danh sách khách hàng lớn trong
+  liên hệ, cơ hội, báo giá, hoạt động, thanh toán và báo cáo.
+- Customer Mini Card hoạt động ở danh sách, ô chọn và tìm kiếm; dữ liệu tài chính
+  không được gửi khỏi server nếu thiếu `customer_financial_summary.view`.
+- Global Search mở bằng Ctrl/Cmd+K hoặc `/`, có debounce, hủy request cũ, recent
+  search riêng trên trình duyệt, phím điều hướng và permission `global_search.use`.
+- Migration production đã áp dụng:
+  `202607300006_customer_smart_search.sql` và
+  `202607300007_global_search_and_mini_card.sql`.
+- Quality gate trước build: lint/typecheck đạt; 128/128 unit test đạt;
+  12/12 integration test Supabase đạt, gồm tìm tiếng Việt không dấu và tenant isolation.
 
 ## Trạng thái tổng thể
 

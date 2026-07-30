@@ -12,7 +12,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
-  Search,
   UserRound,
   X,
 } from "lucide-react";
@@ -23,6 +22,7 @@ import {
   type ReactNode,
 } from "react";
 import { BrandMark } from "@/src/components/brand-mark";
+import { GlobalSearchDialog } from "@/src/components/search/global-search-dialog";
 import { createBrowserSupabaseClient } from "@/src/lib/supabase/client";
 import { cn } from "@/src/lib/utils";
 import type {
@@ -693,35 +693,9 @@ export function AppShell({
             context={context}
             organizations={organizations}
           />
-          <form
-            action="/app/tim-kiem"
-            method="get"
-            role="search"
-            className="relative min-w-0 max-w-xl flex-1"
-          >
-            <label htmlFor="global-search" className="sr-only">
-              Tìm kiếm toàn hệ thống
-            </label>
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 size-[18px] -translate-y-1/2 text-muted"
-              aria-hidden="true"
-            />
-            <input
-              id="global-search"
-              name="q"
-              type="search"
-              required
-              minLength={2}
-              placeholder="Tìm khách hàng, liên hệ, cơ hội..."
-              className="h-10 w-full rounded-xl border border-transparent bg-ink/4 pl-10 pr-16 text-sm text-foreground outline-none transition placeholder:text-muted/75 hover:bg-ink/5 focus:border-primary/35 focus:bg-surface focus:ring-3 focus:ring-primary/12"
-            />
-            <button
-              type="submit"
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 text-xs font-semibold text-muted outline-none hover:bg-surface hover:text-primary-strong focus-visible:ring-2 focus-visible:ring-primary/20"
-            >
-              Tìm
-            </button>
-          </form>
+          <GlobalSearchDialog
+            enabled={context.permissions.includes("global_search.use")}
+          />
           <QuickCreateMenu permissions={context.permissions} />
           <NotificationMenu
             notifications={notifications}

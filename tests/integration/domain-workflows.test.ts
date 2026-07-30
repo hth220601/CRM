@@ -530,6 +530,78 @@ describe.skipIf(!hasIntegrationEnvironment).sequential(
       expect(sameTaxAcrossTenants.data).toHaveLength(1);
     });
 
+    it("searches customers without Vietnamese accents and tolerates a light typo", async () => {
+      const created = await tenantA.client.rpc("create_customer", {
+        p_organization_id: tenantA.organizationId,
+        p_customer: {
+          code: `CHO-RAY-${runId}`,
+          name: "Bệnh viện Chợ Rẫy",
+          short_name: "BV Chợ Rẫy",
+          tax_id: "0108888888",
+          phone: "090 123 45 67",
+        },
+      });
+      expect(created.error).toBeNull();
+      const customerId = idFrom(rpcRecord(created.data, "search customer"));
+
+      for (const query of ["cho ray", "benh vien cho rai", "bv cho ray", "0901234567"]) {
+        const result = await tenantA.client.rpc("search_customers", {
+          p_organization_id: tenantA.organizationId,
+          p_query: query,
+          p_limit: 20,
+        });
+        expect(result.error).toBeNull();
+        expect(
+          result.data?.some((row: { id: string }) => row.id === customerId),
+        ).toBe(true);
+      }
+
+      const globalResult = await tenantA.client.rpc("global_search_v2", {
+        p_organization_id: tenantA.organizationId,
+        p_query: "cho ray",
+        p_limit: 20,
+      });
+      expect(globalResult.error).toBeNull();
+      expect(
+        globalResult.data?.some(
+          (row: { entity_id: string; entity_type: string }) =>
+            row.entity_type === "customer" && row.entity_id === customerId,
+        ),
+      ).toBe(true);
+
+      const crossTenant = await tenantB.client.rpc("search_customers", {
+        p_organization_id: tenantB.organizationId,
+        p_query: "cho ray",
+        p_limit: 20,
+      });
+      expect(crossTenant.error).toBeNull();
+      expect(
+        crossTenant.data?.some(
+          (row: { id: string }) => row.id === customerId,
+        ),
+      ).toBe(false);
+      const crossGlobal = await tenantB.client.rpc("global_search_v2", {
+        p_organization_id: tenantB.organizationId,
+        p_query: "cho ray",
+        p_limit: 20,
+      });
+      expect(crossGlobal.error).toBeNull();
+      expect(
+        crossGlobal.data?.some(
+          (row: { entity_id: string }) => row.entity_id === customerId,
+        ),
+      ).toBe(false);
+
+      const cleanup = await tenantA.client
+        .from("customers")
+        .update({
+          deleted_at: new Date().toISOString(),
+          updated_by: tenantA.userId,
+        })
+        .eq("id", customerId);
+      expect(cleanup.error).toBeNull();
+    });
+
     it("creates contact and opportunity, then moves stage transactionally", async () => {
       const contact = await tenantA.client
         .from("contacts")

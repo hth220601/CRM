@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ActiveTenantContext } from "@/src/lib/tenant/context";
+import { hasPermission } from "@/src/lib/permissions";
 import { consumeRateLimit } from "@/src/lib/security/request";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
 
@@ -48,6 +49,9 @@ export async function globalSearch(
   rawQuery: string,
 ): Promise<GlobalSearchResult[]> {
   const parsed = globalSearchSchema.parse(rawQuery);
+  if (!hasPermission(context.permissions, "global_search.use")) {
+    throw new Error("Bạn không có quyền dùng tìm kiếm toàn hệ thống.");
+  }
   await consumeRateLimit({
     bucket: "search",
     key: context.userId,
@@ -60,7 +64,7 @@ export async function globalSearch(
     throw new Error("Supabase chưa được cấu hình cho tìm kiếm.");
   }
 
-  const { data, error } = await supabase.rpc("global_search", {
+  const { data, error } = await supabase.rpc("global_search_v2", {
     p_organization_id: context.organizationId,
     p_query: parsed,
     p_limit: 40,

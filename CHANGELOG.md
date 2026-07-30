@@ -28,6 +28,12 @@ repository chưa có tag release. Version hiện tại trong `package.json` là
   server-side và tự điền khách hàng/liên hệ chính vào các form nghiệp vụ.
 - Permission `customer.quick_action.use` và audit `quick_create` xác minh quan hệ giữa
   khách hàng với liên hệ, cơ hội, báo giá hoặc hoạt động mới.
+- Tìm kiếm khách hàng thông minh tenant-aware, ranking mã/MST/liên hệ/tên, chuẩn hóa
+  tiếng Việt, keyboard UX và component dùng chung trên các form nghiệp vụ.
+- Customer Mini Card có API theo quyền, trường tài chính bảo vệ tại server, quick
+  actions và trải nghiệm desktop/mobile.
+- Global Search Dialog với Ctrl/Cmd+K, `/`, debounce/abort, lịch sử gần đây, điều
+  hướng bàn phím và permission `global_search.use`.
 
 - Nền tảng Next.js App Router, TypeScript strict, Supabase SSR và UI tiếng Việt.
 - Auth mật khẩu/magic link/reset, onboarding atomic, lời mời và multi-workspace.

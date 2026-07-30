@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { ScanSearch, Save } from "lucide-react";
 import { SubmitButton } from "@/src/components/auth/submit-button";
+import { CustomerSearch } from "@/src/components/customers/customer-search";
 import { Alert } from "@/src/components/ui/alert";
 import { Badge } from "@/src/components/ui/badge";
 import { buttonVariants } from "@/src/components/ui/button";
@@ -128,37 +129,19 @@ export function ContactForm({
         <CardContent className="grid gap-5 md:grid-cols-2">
           <div className="space-y-2 md:col-span-2">
             <Label htmlFor="customerId">Khách hàng *</Label>
-            <select
-              id="customerId"
+            <CustomerSearch
               name="customerId"
               required
-              disabled={Boolean(preferredCustomerId) && !contact}
-              defaultValue={
-                contact?.customerId ?? preferredCustomerId ?? ""
+              locked={Boolean(preferredCustomerId) && !contact}
+              defaultValue={contact?.customerId ?? preferredCustomerId ?? ""}
+              defaultLabel={
+                customers.find(
+                  (customer) =>
+                    customer.id ===
+                    (contact?.customerId ?? preferredCustomerId),
+                )?.name ?? ""
               }
-              className={selectClassName}
-            >
-              <option value="" disabled>
-                Chọn khách hàng
-              </option>
-              {customers.map((customer) => (
-                <option key={customer.id} value={customer.id}>
-                  {customer.code} · {customer.name}
-                </option>
-              ))}
-            </select>
-            {preferredCustomerId && !contact ? (
-              <input
-                type="hidden"
-                name="customerId"
-                value={preferredCustomerId}
-              />
-            ) : null}
-            {preferredCustomerId && !contact ? (
-              <p className="text-xs text-muted">
-                Khách hàng được khóa theo hồ sơ đang thao tác.
-              </p>
-            ) : null}
+            />
             <FieldError state={state} name="customerId" />
           </div>
           <div className="space-y-2 md:col-span-2">

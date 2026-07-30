@@ -5,13 +5,13 @@ import {
   ArchiveRestore,
   ArrowUpDown,
   Bookmark,
-  Eye,
   Pencil,
   Trash2,
 } from "lucide-react";
 import { useActionState, useState } from "react";
 import { AuthMessage } from "@/src/components/auth/auth-message";
 import { SubmitButton } from "@/src/components/auth/submit-button";
+import { CustomerMiniCard } from "@/src/components/customers/customer-mini-card";
 import { ListToolbar } from "@/src/components/entity/list-toolbar";
 import { Pagination } from "@/src/components/entity/pagination";
 import { StatusBadge } from "@/src/components/entity/status-badge";
@@ -610,16 +610,10 @@ export function CustomerList({
                         </form>
                       ) : (
                         <>
-                          <Link
-                            href={`/app/khach-hang/${customer.id}`}
-                            className={buttonVariants({
-                              variant: "ghost",
-                              size: "icon",
-                            })}
-                            aria-label={`Xem ${customer.name}`}
-                          >
-                            <Eye className="size-4" />
-                          </Link>
+                          <CustomerMiniCard
+                            customerId={customer.id}
+                            customerName={customer.name}
+                          />
                           <Link
                             href={`/app/khach-hang/${customer.id}/edit`}
                             className={buttonVariants({

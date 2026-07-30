@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Plus, Save, Trash2 } from "lucide-react";
 import { useActionState, useMemo, useState } from "react";
 import { SubmitButton } from "@/src/components/auth/submit-button";
+import { CustomerSearch } from "@/src/components/customers/customer-search";
 import { Alert } from "@/src/components/ui/alert";
 import { buttonVariants, Button } from "@/src/components/ui/button";
 import {
@@ -146,30 +147,19 @@ export function QuotationBuilder({
         <CardContent className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="customerId">Khách hàng *</Label>
-            <select
-              id="customerId"
+            <CustomerSearch
               name="customerId"
               required
-              disabled={Boolean(quote) || Boolean(preferredCustomerId)}
+              locked={Boolean(quote) || Boolean(preferredCustomerId)}
               defaultValue={quote?.customerId ?? preferredCustomerId ?? ""}
-              className={control}
-            >
-              <option value="" disabled>
-                Chọn khách hàng
-              </option>
-              {options.customers.map((customer) => (
-                <option key={customer.id} value={customer.id}>
-                  {customer.name}
-                </option>
-              ))}
-            </select>
-            {quote || preferredCustomerId ? (
-              <input
-                type="hidden"
-                name="customerId"
-                value={quote?.customerId ?? preferredCustomerId ?? ""}
-              />
-            ) : null}
+              defaultLabel={
+                options.customers.find(
+                  (customer) =>
+                    customer.id ===
+                    (quote?.customerId ?? preferredCustomerId),
+                )?.name ?? ""
+              }
+            />
           </div>
           <div className="space-y-2">
             <Label htmlFor="contactId">Liên hệ</Label>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Save } from "lucide-react";
 import { useActionState, useMemo, useState } from "react";
 import { SubmitButton } from "@/src/components/auth/submit-button";
+import { CustomerSearch } from "@/src/components/customers/customer-search";
 import { Alert } from "@/src/components/ui/alert";
 import { buttonVariants } from "@/src/components/ui/button";
 import {
@@ -110,32 +111,21 @@ export function OpportunityForm({
           </div>
           <div className="space-y-2">
             <Label htmlFor="customerId">Khách hàng *</Label>
-            <select
-              id="customerId"
+            <CustomerSearch
               name="customerId"
               required
-              disabled={Boolean(preferredCustomerId) && !opportunity}
+              locked={Boolean(preferredCustomerId) && !opportunity}
               defaultValue={
                 opportunity?.customerId ?? preferredCustomerId ?? ""
               }
-              className={selectClass}
-            >
-              <option value="" disabled>
-                Chọn khách hàng
-              </option>
-              {options.customers.map((customer) => (
-                <option key={customer.id} value={customer.id}>
-                  {customer.name}
-                </option>
-              ))}
-            </select>
-            {preferredCustomerId && !opportunity ? (
-              <input
-                type="hidden"
-                name="customerId"
-                value={preferredCustomerId}
-              />
-            ) : null}
+              defaultLabel={
+                options.customers.find(
+                  (customer) =>
+                    customer.id ===
+                    (opportunity?.customerId ?? preferredCustomerId),
+                )?.name ?? ""
+              }
+            />
           </div>
           <div className="space-y-2">
             <Label htmlFor="primaryContactId">Liên hệ chính</Label>

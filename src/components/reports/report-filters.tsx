@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Filter, RotateCcw, Search } from "lucide-react";
+import { CustomerSearch } from "@/src/components/customers/customer-search";
 import { Button, buttonVariants } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
 import { Label } from "@/src/components/ui/label";
@@ -24,7 +25,17 @@ export function ReportFilters({ data }: { data: Pick<ReportCenterData, "filters"
         <div><Label htmlFor="report-dimension">Chiều phân tích</Label><select id="report-dimension" name="dimension" defaultValue={filters.dimension} className="mt-1.5 min-h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm">{dimensions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
         <div><Label htmlFor="report-owner">Nhân viên</Label><select id="report-owner" name="ownerId" defaultValue={filters.ownerId ?? ""} className="mt-1.5 min-h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm"><option value="">Tất cả</option>{options.owners.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
         <div><Label htmlFor="report-team">Đội nhóm</Label><select id="report-team" name="teamId" defaultValue={filters.teamId ?? ""} className="mt-1.5 min-h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm"><option value="">Tất cả</option>{options.teams.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
-        <div><Label htmlFor="report-customer">Khách hàng</Label><select id="report-customer" name="customerId" defaultValue={filters.customerId ?? ""} className="mt-1.5 min-h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm"><option value="">Tất cả</option>{options.customers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
+        <div>
+          <Label htmlFor="customerId">Khách hàng</Label>
+          <div className="mt-1.5">
+            <CustomerSearch
+              defaultValue={filters.customerId ?? ""}
+              defaultLabel={
+                options.customers.find((item) => item.id === filters.customerId)?.name ?? ""
+              }
+            />
+          </div>
+        </div>
         <div><Label htmlFor="report-product">Sản phẩm</Label><select id="report-product" name="productId" defaultValue={filters.productId ?? ""} className="mt-1.5 min-h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm"><option value="">Tất cả</option>{options.products.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
         <div><Label htmlFor="report-brand">Hãng</Label><select id="report-brand" name="brandId" defaultValue={filters.brandId ?? ""} className="mt-1.5 min-h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm"><option value="">Tất cả</option>{options.brands.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
         <div><Label htmlFor="report-category">Danh mục</Label><select id="report-category" name="categoryId" defaultValue={filters.categoryId ?? ""} className="mt-1.5 min-h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm"><option value="">Tất cả</option>{options.categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { HandCoins } from "lucide-react";
 import { SubmitButton } from "@/src/components/auth/submit-button";
+import { CustomerSearch } from "@/src/components/customers/customer-search";
 import { Input } from "@/src/components/ui/input";
 import { Label } from "@/src/components/ui/label";
 import { postPaymentAction } from "@/src/server/actions/payments";
@@ -18,11 +19,9 @@ interface Receivable {
 }
 
 export function PaymentForm({
-  customers,
   receivables,
   defaultCurrency,
 }: {
-  customers: Array<{ id: string; name: string }>;
   receivables: Receivable[];
   defaultCurrency: string;
 }) {
@@ -54,21 +53,10 @@ export function PaymentForm({
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="customerId">Khách hàng *</Label>
-          <select
-            id="customerId"
-            name="customerId"
+          <CustomerSearch
             required
-            value={customerId}
-            onChange={(event) => setCustomerId(event.target.value)}
-            className="min-h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm"
-          >
-            <option value="">Chọn khách hàng</option>
-            {customers.map((customer) => (
-              <option key={customer.id} value={customer.id}>
-                {customer.name}
-              </option>
-            ))}
-          </select>
+            onValueChange={setCustomerId}
+          />
         </div>
         <div className="space-y-2">
           <Label htmlFor="receivedAt">Thời điểm nhận</Label>

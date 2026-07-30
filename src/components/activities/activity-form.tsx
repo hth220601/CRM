@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Save } from "lucide-react";
 import { useActionState } from "react";
 import { SubmitButton } from "@/src/components/auth/submit-button";
+import { CustomerSearch } from "@/src/components/customers/customer-search";
 import { Alert } from "@/src/components/ui/alert";
 import { buttonVariants } from "@/src/components/ui/button";
 import {
@@ -214,29 +215,20 @@ export function ActivityForm({
         <CardContent className="grid gap-5 md:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="customerId">Khách hàng</Label>
-            <select
-              id="customerId"
+            <CustomerSearch
               name="customerId"
-              disabled={Boolean(preferredCustomerId) && !activity}
+              locked={Boolean(preferredCustomerId) && !activity}
               defaultValue={
                 activity?.customerId ?? preferredCustomerId ?? ""
               }
-              className={selectClass}
-            >
-              <option value="">Không liên kết</option>
-              {options.customers.map((customer) => (
-                <option key={customer.id} value={customer.id}>
-                  {customer.name}
-                </option>
-              ))}
-            </select>
-            {preferredCustomerId && !activity ? (
-              <input
-                type="hidden"
-                name="customerId"
-                value={preferredCustomerId}
-              />
-            ) : null}
+              defaultLabel={
+                options.customers.find(
+                  (customer) =>
+                    customer.id ===
+                    (activity?.customerId ?? preferredCustomerId),
+                )?.name ?? ""
+              }
+            />
           </div>
           <div className="space-y-2">
             <Label htmlFor="contactId">Liên hệ</Label>

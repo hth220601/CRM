@@ -180,7 +180,6 @@ export default async function PaymentsPage({
           </CardHeader>
           <CardContent>
             <PaymentForm
-              customers={data.customers}
               receivables={data.receivables}
               defaultCurrency={session.context.currencyCode}
             />
