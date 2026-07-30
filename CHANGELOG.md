@@ -71,6 +71,11 @@ repository chưa có tag release. Version hiện tại trong `package.json` là
 - Commercial/payment snapshot guards và soft-delete permission guards.
 - Spreadsheet formula injection được chặn ở import và neutralize ở export.
 - Platform role không tự bypass business RLS; support read cần grant có hạn.
+- Sửa lỗi PostgreSQL ambiguous variable trong `accept_invitation` và
+  `create_customer_comment_with_mentions`; bổ sung kiểm thử lời mời/mention
+  tenant-aware.
+- Khắc phục horizontal overflow của loading skeleton trên mobile và xác nhận
+  header bảo mật/API permission trên Vercel production.
 
 ### Known limitations
 

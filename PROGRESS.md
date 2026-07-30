@@ -15,7 +15,7 @@ Cập nhật gần nhất: 30/07/2026 (Asia/Ho_Chi_Minh)
 | 6 — Customer Mini Card | Hoàn thành | API theo RLS/quyền, trường tài chính có permission riêng, quick actions, cache và UX desktop/mobile đã hoạt động. |
 | 7 — Global Search | Hoàn thành, đã migrate production | Dialog Ctrl/Cmd+K, debounce/abort, keyboard navigation, recent search, trang chi tiết và permission server/database đã hoạt động. |
 | 8 — Product Import | Hoàn thành, đã migrate production | Wizard Excel/CSV, sheet selection, mapping, strategy, dry-run, tiến độ, lịch sử, file mẫu/lỗi, giá vốn và rollback có snapshot đã hoạt động. |
-| 9 — Hardening | Chưa bắt đầu | Sẽ thực hiện sau khi hoàn thành các milestone chức năng. |
+| 9 — Hardening | Hoàn thành | Đã rà security/RLS/tenant, DB lint, dependency, responsive/accessibility, sửa invitation/mention RPC và mobile overflow; quality gate cuối đạt. |
 
 ### Kết quả Milestone 0
 
@@ -137,6 +137,23 @@ Cập nhật gần nhất: 30/07/2026 (Asia/Ho_Chi_Minh)
 - Quality gate trước build: lint/typecheck đạt; 132/132 unit test đạt;
   13/13 integration test Supabase đạt, gồm tạo/cập nhật sản phẩm, giá vốn,
   tenant isolation và rollback snapshot.
+
+### Kết quả Milestone 9
+
+- DB lint phát hiện và đã sửa lỗi tên biến/cột mơ hồ trong chấp nhận lời mời và
+  bình luận có nhắc tên; kiểm thử thật xác nhận cả happy path và cross-tenant rejection.
+- Rà soát RLS/permission/API xác nhận dữ liệu Customer Search, Mini Card, Global
+  Search, Product Import, file mẫu/lỗi và lịch sử đều được bảo vệ tại server/database.
+- Header production đạt CSP/HSTS/nosniff/frame denial/referrer/permissions/COOP;
+  quét secret không phát hiện credential commit.
+- Dependency audit offline cho production báo 0 vulnerability trong advisory
+  metadata hiện có. Không gửi inventory dependency ra dịch vụ ngoài.
+- Public E2E production đạt 9/9 trường hợp áp dụng trên desktop/mobile; đã sửa
+  loading skeleton tràn ngang 14 px và keyboard focus trên iPhone 13.
+  Authenticated Playwright vẫn skip khi chưa có credential E2E chuyên dụng.
+- Quality gate cuối: lint/typecheck/build đạt; 132/132 unit test đạt;
+  15/15 integration test Supabase đạt. Chi tiết tại
+  `docs/operations/HARDENING_2026-07-30.md`.
 
 ## Trạng thái tổng thể
 

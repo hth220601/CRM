@@ -1173,6 +1173,100 @@ describe.skipIf(!hasIntegrationEnvironment).sequential(
       expect(rolledCost.data).toEqual([]);
     });
 
+    it("creates tenant-scoped customer comments and validates mentioned members", async () => {
+      const created = await tenantA.client.rpc(
+        "create_customer_comment_with_mentions",
+        {
+          p_organization_id: tenantA.organizationId,
+          p_customer_id: tenantA.customerIds[0],
+          p_content: "Integration mention verification",
+          p_mentioned_user_ids: [tenantA.userId],
+        },
+      );
+      expect(created.error).toBeNull();
+      expect(created.data).toEqual(expect.any(String));
+      const mention = await tenantA.client.from("mentions")
+        .select("mentioned_user_id").eq("comment_id", created.data).single();
+      expect(mention.error).toBeNull();
+      expect(mention.data?.mentioned_user_id).toBe(tenantA.userId);
+
+      const crossTenantMention = await tenantA.client.rpc(
+        "create_customer_comment_with_mentions",
+        {
+          p_organization_id: tenantA.organizationId,
+          p_customer_id: tenantA.customerIds[0],
+          p_content: "Must reject cross tenant mention",
+          p_mentioned_user_ids: [tenantB.userId],
+        },
+      );
+      expect(crossTenantMention.error?.message).toContain(
+        "not active members",
+      );
+    });
+
+    it("accepts a valid invitation without ambiguous membership fields", async () => {
+      const email = `domain-${runId}-invitee@example.invalid`;
+      const invitedUser = await service.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+      });
+      if (invitedUser.error || !invitedUser.data.user) {
+        fail("create invited auth user", invitedUser.error ?? "missing user");
+      }
+      createdUsers.push({ id: invitedUser.data.user.id, email });
+      const token = crypto.randomUUID();
+      const tokenHash = Array.from(
+        new Uint8Array(
+          await crypto.subtle.digest(
+            "SHA-256",
+            new TextEncoder().encode(token),
+          ),
+        ),
+      )
+        .map((byte) => byte.toString(16).padStart(2, "0"))
+        .join("");
+      const inviteeRole = await insertOne(
+        "roles",
+        {
+          organization_id: tenantA.organizationId,
+          key: `invitee_${crypto.randomUUID().slice(0, 8)}`,
+          name: "Invited integration member",
+          is_system: false,
+          created_by: tenantA.userId,
+        },
+        "create invitee role",
+      );
+      await insertOne(
+        "invitations",
+        {
+          organization_id: tenantA.organizationId,
+          email,
+          role_id: idFrom(inviteeRole),
+          data_scope: "own",
+          token_hash: tokenHash,
+          status: "pending",
+          invited_by: tenantA.userId,
+          expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+        },
+        "create invitation",
+      );
+      const inviteeClient = createClient(supabaseUrl!, anonKey!, clientOptions());
+      const signIn = await inviteeClient.auth.signInWithPassword({ email, password });
+      expect(signIn.error).toBeNull();
+      const accepted = await inviteeClient.rpc("accept_invitation", {
+        p_token: token,
+      });
+      expect(accepted.error).toBeNull();
+      expect(rpcRecord(accepted.data, "accept invitation")).toMatchObject({
+        organization_id: tenantA.organizationId,
+      });
+      const membership = await service.from("memberships").select("status")
+        .eq("organization_id", tenantA.organizationId)
+        .eq("user_id", invitedUser.data.user.id).single();
+      expect(membership.data?.status).toBe("active");
+    });
+
     it("isolates notifications by tenant and recipient", async () => {
       const ownNotification = await insertOne(
         "notifications",

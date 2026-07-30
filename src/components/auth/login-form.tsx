@@ -50,6 +50,7 @@ export function LoginForm({
             id="email"
             name="email"
             type="email"
+            autoFocus
             autoComplete="email"
             inputMode="email"
             placeholder="ten@congty.vn"
@@ -119,4 +120,3 @@ export function LoginForm({
     </form>
   );
 }
-
