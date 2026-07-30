@@ -1062,6 +1062,117 @@ describe.skipIf(!hasIntegrationEnvironment).sequential(
       expect(survivor.data?.name).toBe("Domain customer A consolidated");
     });
 
+    it("imports products by tenant SKU and restores create/update rows on rollback", async () => {
+      const importBatch = await insertOne(
+        "imports",
+        {
+          organization_id: tenantA.organizationId,
+          entity_type: "product",
+          file_name: "integration-products.xlsx",
+          file_hash: `integration-${runId}`,
+          sheet_name: "Sản phẩm",
+          status: "dry_run_complete",
+          import_strategy: "update_existing",
+          total_rows: 2,
+          valid_rows: 1,
+          duplicate_rows: 1,
+          dry_run_summary: { locale: "vi-VN", strategy: "update_existing" },
+          started_by: tenantA.userId,
+        },
+        "create product import",
+      );
+      const importId = idFrom(importBatch);
+      const newSku = `IMPORTED-${runId}`.toUpperCase();
+      const originalProduct = await service
+        .from("products")
+        .select("name")
+        .eq("id", tenantA.productId)
+        .single();
+      expect(originalProduct.error).toBeNull();
+      const insertedRows = await service.from("import_rows").insert([
+        {
+          organization_id: tenantA.organizationId,
+          import_id: importId,
+          row_number: 2,
+          raw_data: { SKU: newSku, Name: "New imported product" },
+          normalized_data: {
+            sku: newSku,
+            name: "New imported product",
+            cost_price: "120000",
+            sale_price: "150000",
+            currency_code: "VND",
+            vat_rate: "10",
+            business_status: "active",
+          },
+          status: "valid",
+          errors: [],
+          warnings: [],
+        },
+        {
+          organization_id: tenantA.organizationId,
+          import_id: importId,
+          row_number: 3,
+          raw_data: { SKU: `SKU-${runId}-a`, Name: "Updated by import" },
+          normalized_data: {
+            sku: `SKU-${runId}-a`.toUpperCase(),
+            name: "Updated by import",
+            sale_price: "175000",
+            currency_code: "VND",
+            vat_rate: "8",
+            business_status: "active",
+          },
+          status: "duplicate",
+          matched_entity_id: tenantA.productId,
+          errors: [],
+          warnings: [],
+        },
+      ]);
+      expect(insertedRows.error).toBeNull();
+
+      const committed = await tenantA.client.rpc("commit_product_import", {
+        p_organization_id: tenantA.organizationId,
+        p_import_id: importId,
+      });
+      expect(committed.error).toBeNull();
+      expect(rpcRecord(committed.data, "commit product import")).toMatchObject({
+        created_rows: 1,
+        updated_rows: 1,
+        failed_rows: 0,
+      });
+
+      const [createdProduct, updatedProduct, hiddenBatch] = await Promise.all([
+        tenantA.client.from("products").select("id,name").eq("sku", newSku).single(),
+        tenantA.client.from("products").select("name,sale_price").eq("id", tenantA.productId).single(),
+        tenantB.client.from("imports").select("id").eq("id", importId),
+      ]);
+      expect(createdProduct.error).toBeNull();
+      expect(updatedProduct.data).toMatchObject({ name: "Updated by import" });
+      expect(hiddenBatch.data).toEqual([]);
+      const importedCost = await tenantA.client.from("product_costs")
+        .select("amount,source").eq("product_id", createdProduct.data!.id).single();
+      expect(importedCost.error).toBeNull();
+      expect(Number(importedCost.data?.amount)).toBe(120000);
+
+      const rollback = await tenantA.client.rpc("rollback_product_import", {
+        p_organization_id: tenantA.organizationId,
+        p_import_id: importId,
+        p_reason: "Integration rollback verification",
+      });
+      expect(rollback.error).toBeNull();
+      expect(rpcRecord(rollback.data, "rollback product import")).toMatchObject({
+        rolled_back_rows: 2,
+        blocked_rows: 0,
+      });
+      const [rolledCreated, restoredExisting, rolledCost] = await Promise.all([
+        service.from("products").select("deleted_at").eq("id", createdProduct.data!.id).single(),
+        service.from("products").select("name").eq("id", tenantA.productId).single(),
+        service.from("product_costs").select("id").eq("product_id", createdProduct.data!.id),
+      ]);
+      expect(rolledCreated.data?.deleted_at).not.toBeNull();
+      expect(restoredExisting.data?.name).toBe(originalProduct.data?.name);
+      expect(rolledCost.data).toEqual([]);
+    });
+
     it("isolates notifications by tenant and recipient", async () => {
       const ownNotification = await insertOne(
         "notifications",

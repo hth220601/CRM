@@ -14,7 +14,7 @@ Cập nhật gần nhất: 30/07/2026 (Asia/Ho_Chi_Minh)
 | 5 — Smart Customer Search | Hoàn thành, đã migrate production | Ranking tenant-aware, chuẩn hóa tiếng Việt, component dùng chung, recent result, keyboard UX và chỉ mục tối ưu đã hoạt động. |
 | 6 — Customer Mini Card | Hoàn thành | API theo RLS/quyền, trường tài chính có permission riêng, quick actions, cache và UX desktop/mobile đã hoạt động. |
 | 7 — Global Search | Hoàn thành, đã migrate production | Dialog Ctrl/Cmd+K, debounce/abort, keyboard navigation, recent search, trang chi tiết và permission server/database đã hoạt động. |
-| 8 — Product Import | Chưa bắt đầu | Product CRUD/catalog đã hoàn chỉnh nhưng chưa có import sản phẩm end-to-end. |
+| 8 — Product Import | Hoàn thành, đã migrate production | Wizard Excel/CSV, sheet selection, mapping, strategy, dry-run, tiến độ, lịch sử, file mẫu/lỗi, giá vốn và rollback có snapshot đã hoạt động. |
 | 9 — Hardening | Chưa bắt đầu | Sẽ thực hiện sau khi hoàn thành các milestone chức năng. |
 
 ### Kết quả Milestone 0
@@ -119,6 +119,24 @@ Cập nhật gần nhất: 30/07/2026 (Asia/Ho_Chi_Minh)
   `202607300007_global_search_and_mini_card.sql`.
 - Quality gate trước build: lint/typecheck đạt; 128/128 unit test đạt;
   12/12 integration test Supabase đạt, gồm tìm tiếng Việt không dấu và tenant isolation.
+
+### Kết quả Milestone 8
+
+- Entry point tại danh mục hàng hóa, file mẫu hai sheet, upload `.xlsx`/`.csv`,
+  kiểm tra MIME/signature/dung lượng/workbook và staging nhiều worksheet theo tenant.
+- Wizard hỗ trợ chọn sheet, preview, ánh xạ cột Việt/Anh, locale số, bốn chiến
+  lược tạo/cập nhật, dry-run và xác nhận rõ trước khi commit.
+- Validation bao phủ SKU bắt buộc/unique trong workspace, barcode/part number,
+  giá/giá vốn/VAT, trạng thái, hãng/danh mục/đơn vị và cảnh báo giá bán dưới giá vốn.
+- Lịch sử import, tiến độ, file lỗi chống spreadsheet injection, audit tải file,
+  snapshot cập nhật và rollback có kiểm tra dependency/thay đổi mới hơn đã hoạt động.
+- Migration production đã áp dụng:
+  `202607300008_product_import.sql`,
+  `202607300009_fix_customer_import_counter_conflict.sql` và
+  `202607300010_product_import_costs_and_audit.sql`.
+- Quality gate trước build: lint/typecheck đạt; 132/132 unit test đạt;
+  13/13 integration test Supabase đạt, gồm tạo/cập nhật sản phẩm, giá vốn,
+  tenant isolation và rollback snapshot.
 
 ## Trạng thái tổng thể
 

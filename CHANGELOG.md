@@ -34,6 +34,10 @@ repository chưa có tag release. Version hiện tại trong `package.json` là
   actions và trải nghiệm desktop/mobile.
 - Global Search Dialog với Ctrl/Cmd+K, `/`, debounce/abort, lịch sử gần đây, điều
   hướng bàn phím và permission `global_search.use`.
+- Import sản phẩm Excel/CSV end-to-end với chọn worksheet, mapping Việt/Anh,
+  bốn chiến lược theo SKU, locale giá, VAT, dry-run, tiến độ và lịch sử theo tenant.
+- File mẫu, file lỗi an toàn, permission import chi tiết, giá vốn, tự tạo
+  hãng/danh mục có kiểm soát, audit và rollback create/update bằng snapshot.
 
 - Nền tảng Next.js App Router, TypeScript strict, Supabase SSR và UI tiếng Việt.
 - Auth mật khẩu/magic link/reset, onboarding atomic, lời mời và multi-workspace.
@@ -72,7 +76,6 @@ repository chưa có tag release. Version hiện tại trong `package.json` là
 
 - Stripe chưa có reconciliation job, refund/dispute model, webhook replay UI
   hoặc bằng chứng staging với credential ngoài.
-- Chưa có product import end-to-end dù có workbook mẫu.
 - Notification cron/Resend cần scheduler, domain email và monitoring production;
   chưa có dashboard DLQ chung cho mọi outbox.
 - `SENTRY_DSN` có validation nhưng chưa tích hợp Sentry SDK.

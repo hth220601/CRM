@@ -46,6 +46,7 @@ export default async function ProductsPage({
           ? "price-lists"
           : "products";
   const canWrite = hasPermission(session.context.permissions, "products.write");
+  const canImport = hasPermission(session.context.permissions, "product.import");
 
   let content: React.ReactNode;
   if (view === "products") {
@@ -106,6 +107,11 @@ export default async function ProductsPage({
         primaryAction={
           canWrite && view === "products"
             ? { label: "Thêm hàng hóa", href: "/app/hang-hoa/new" }
+            : undefined
+        }
+        secondaryActions={
+          canImport
+            ? [{ label: "Nhập sản phẩm từ Excel", href: "/app/hang-hoa/import" }]
             : undefined
         }
       />
