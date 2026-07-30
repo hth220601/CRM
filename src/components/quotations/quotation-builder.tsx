@@ -57,11 +57,15 @@ export function QuotationBuilder({
   options,
   quote,
   defaultCurrency,
+  preferredCustomerId,
+  preferredContactId,
 }: {
   action: BuilderAction;
   options: QuotationFormOptions;
   quote?: QuotationDetail;
   defaultCurrency: string;
+  preferredCustomerId?: string;
+  preferredContactId?: string;
 }) {
   const version = quote?.currentVersion;
   const [state, formAction] = useActionState(action, initialState);
@@ -111,6 +115,13 @@ export function QuotationBuilder({
 
   return (
     <form action={formAction} className="space-y-6">
+      {preferredCustomerId && !quote ? (
+        <input
+          type="hidden"
+          name="customerContextSource"
+          value="customer_workspace"
+        />
+      ) : null}
       <input
         type="hidden"
         name="itemsJson"
@@ -139,8 +150,8 @@ export function QuotationBuilder({
               id="customerId"
               name="customerId"
               required
-              disabled={Boolean(quote)}
-              defaultValue={quote?.customerId ?? ""}
+              disabled={Boolean(quote) || Boolean(preferredCustomerId)}
+              defaultValue={quote?.customerId ?? preferredCustomerId ?? ""}
               className={control}
             >
               <option value="" disabled>
@@ -152,8 +163,12 @@ export function QuotationBuilder({
                 </option>
               ))}
             </select>
-            {quote ? (
-              <input type="hidden" name="customerId" value={quote.customerId} />
+            {quote || preferredCustomerId ? (
+              <input
+                type="hidden"
+                name="customerId"
+                value={quote?.customerId ?? preferredCustomerId ?? ""}
+              />
             ) : null}
           </div>
           <div className="space-y-2">
@@ -161,7 +176,7 @@ export function QuotationBuilder({
             <select
               id="contactId"
               name="contactId"
-              defaultValue={quote?.contactId ?? ""}
+              defaultValue={quote?.contactId ?? preferredContactId ?? ""}
               className={control}
             >
               <option value="">Không chọn</option>

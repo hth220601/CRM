@@ -11,6 +11,7 @@ import {
 } from "@/src/server/queries/customers";
 import { getEntityCustomFields } from "@/src/server/queries/custom-fields";
 import { getMentionableMembers } from "@/src/server/queries/profile";
+import { getCustomerQuickActions } from "@/src/server/services/customers";
 
 const knownTabs = new Set<CustomerDetailTab>([
   "overview",
@@ -73,6 +74,7 @@ export default async function CustomerDetailPage({
       : Promise.resolve([]),
   ]);
   if (!customer) notFound();
+  const quickActions = getCustomerQuickActions(session.context, customer.id);
 
   return (
     <CustomerDetail
@@ -85,6 +87,7 @@ export default async function CustomerDetailPage({
       canViewDuplicates={canViewDuplicates}
       customFields={customFields}
       mentionableMembers={mentionableMembers}
+      quickActions={quickActions}
     />
   );
 }

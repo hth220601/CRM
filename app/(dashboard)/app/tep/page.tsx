@@ -110,6 +110,11 @@ export default async function FilesPage({
     session.context.permissions,
     "files.write",
   );
+  const preferredTarget =
+    first(params, "entityType") === "customer" &&
+    /^[0-9a-f-]{36}$/i.test(first(params, "entityId") ?? "")
+      ? `customer:${first(params, "entityId")}`
+      : undefined;
 
   return (
     <div className="space-y-5 lg:space-y-6">
@@ -140,6 +145,7 @@ export default async function FilesPage({
             session.context.permissions,
             "settings.manage",
           )}
+          preferredTarget={preferredTarget}
         />
       ) : null}
 

@@ -5,8 +5,13 @@ import { hasPermission } from "@/src/lib/permissions";
 import { resolveTenantSession } from "@/src/lib/tenant/context";
 import { createQuotationAction } from "@/src/server/actions/quotations";
 import { getQuotationFormOptions } from "@/src/server/queries/quotations";
+import { resolveCustomerContext } from "@/src/server/services/customers";
 
-export default async function NewQuotationPage() {
+export default async function NewQuotationPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ customer?: string | string[] }>;
+}) {
   const session = await resolveTenantSession();
   if (session.status !== "ready") {
     redirect("/dang-nhap?redirectTo=/app/bao-gia/new");
@@ -14,7 +19,17 @@ export default async function NewQuotationPage() {
   if (!hasPermission(session.context.permissions, "quotations.write")) {
     redirect("/app/bao-gia?error=forbidden");
   }
-  const options = await getQuotationFormOptions(session.context);
+  const rawCustomer = (await searchParams).customer;
+  const requestedCustomerId = Array.isArray(rawCustomer)
+    ? rawCustomer[0]
+    : rawCustomer;
+  const [options, customerContext] = await Promise.all([
+    getQuotationFormOptions(session.context),
+    resolveCustomerContext(session.context, requestedCustomerId),
+  ]);
+  if (requestedCustomerId && !customerContext) {
+    redirect("/app/bao-gia?error=invalid-customer-context");
+  }
   return (
     <div className="space-y-6">
       <PageHeader
@@ -26,6 +41,8 @@ export default async function NewQuotationPage() {
         action={createQuotationAction}
         options={options}
         defaultCurrency={session.context.currencyCode}
+        preferredCustomerId={customerContext?.customerId}
+        preferredContactId={customerContext?.primaryContactId ?? undefined}
       />
     </div>
   );

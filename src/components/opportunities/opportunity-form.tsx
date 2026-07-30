@@ -49,11 +49,15 @@ export function OpportunityForm({
   options,
   opportunity,
   defaultCurrency,
+  preferredCustomerId,
+  preferredContactId,
 }: {
   action: OpportunityFormAction;
   options: OpportunityFormOptions;
   opportunity?: OpportunityDetail;
   defaultCurrency: string;
+  preferredCustomerId?: string;
+  preferredContactId?: string;
 }) {
   const defaultPipeline =
     opportunity?.pipelineId ??
@@ -72,6 +76,13 @@ export function OpportunityForm({
 
   return (
     <form action={formAction} className="space-y-6">
+      {preferredCustomerId && !opportunity ? (
+        <input
+          type="hidden"
+          name="customerContextSource"
+          value="customer_workspace"
+        />
+      ) : null}
       {!state.ok && state.error ? (
         <Alert tone="danger" title="Chưa thể lưu">
           {state.error}
@@ -103,7 +114,10 @@ export function OpportunityForm({
               id="customerId"
               name="customerId"
               required
-              defaultValue={opportunity?.customerId ?? ""}
+              disabled={Boolean(preferredCustomerId) && !opportunity}
+              defaultValue={
+                opportunity?.customerId ?? preferredCustomerId ?? ""
+              }
               className={selectClass}
             >
               <option value="" disabled>
@@ -115,13 +129,22 @@ export function OpportunityForm({
                 </option>
               ))}
             </select>
+            {preferredCustomerId && !opportunity ? (
+              <input
+                type="hidden"
+                name="customerId"
+                value={preferredCustomerId}
+              />
+            ) : null}
           </div>
           <div className="space-y-2">
             <Label htmlFor="primaryContactId">Liên hệ chính</Label>
             <select
               id="primaryContactId"
               name="primaryContactId"
-              defaultValue={opportunity?.primaryContactId ?? ""}
+              defaultValue={
+                opportunity?.primaryContactId ?? preferredContactId ?? ""
+              }
               className={selectClass}
             >
               <option value="">Không chọn</option>

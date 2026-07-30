@@ -10,7 +10,7 @@ Cập nhật gần nhất: 30/07/2026 (Asia/Ho_Chi_Minh)
 | 1 — Tax Code Foundation | Hoàn thành, đã migrate production | Normalizer có cấu trúc, chính sách theo loại khách hàng/workspace, trigger + unique index và validation tại form/server/import đã hoạt động. |
 | 2 — Tax Lookup | Hoàn thành, đã migrate production | Provider abstraction, API server-side, timeout/cache/rate limit, tự điền không ghi đè, cảnh báo trùng, manual fallback và audit metadata đã hoạt động. |
 | 3 — Duplicate Customer | Hoàn thành, đã migrate production | Exact/potential duplicate, cảnh báo tại form và hồ sơ, override có quyền/lý do/audit, unique index an toàn và race-condition contract đã hoạt động. |
-| 4 — Customer Workspace | Chưa bắt đầu | Customer Detail đã có dữ liệu 360; cần bổ sung Quick Actions, context và mini workflows. |
+| 4 — Customer Workspace | Hoàn thành, đã migrate production | 10 Quick Actions theo quyền, Customer Context server-side, form khóa khách hàng/liên hệ chính, upload context và audit quick-create đã hoạt động. |
 | 5 — Smart Customer Search | Chưa bắt đầu | Đã có trigram, FTS và normalization tiếng Việt; cần hợp nhất component và ranking dùng chung. |
 | 6 — Customer Mini Card | Chưa bắt đầu | Chưa có component/service chuyên dụng. |
 | 7 — Global Search | Chưa bắt đầu | Đã có RPC tìm nhiều entity và trang tìm kiếm; cần dialog, keyboard navigation, recent search và permission mới. |
@@ -85,6 +85,25 @@ Cập nhật gần nhất: 30/07/2026 (Asia/Ho_Chi_Minh)
   `202607300004_customer_duplicate_override.sql`.
 - Quality gate tại mốc này: lint đạt; typecheck đạt; 122/122 unit test đạt;
   11/11 integration test Supabase đạt, gồm exact duplicate, override và race condition.
+
+### Kết quả Milestone 4
+
+- Customer Detail có khu vực **Thao tác nhanh** responsive với 10 hành động thật:
+  liên hệ, cơ hội, báo giá, nhiệm vụ, lịch hẹn, cuộc gọi, email follow-up, phiếu chăm
+  sóc, ghi chú và upload tài liệu.
+- `CustomerQuickActionService` chỉ trả hành động khi user có cả
+  `customer.quick_action.use` và permission module tương ứng; không tạo nút giả hoặc
+  nút dẫn tới route chưa tồn tại.
+- `CustomerContext` được resolve server-side theo tenant/RLS, gồm khách hàng, owner,
+  team, currency, liên hệ chính và địa chỉ mặc định. ID từ URL không được tin trực tiếp.
+- Form liên hệ, cơ hội, báo giá và hoạt động tự chọn/khóa khách hàng; liên hệ chính
+  được điền sẵn khi có. Upload tài liệu tự chọn hồ sơ khách hàng đúng phạm vi.
+- Sau mutation, các đường dẫn Customer Detail liên quan được revalidate; quick-create
+  ghi audit `quick_create` với quan hệ entity/customer đã được database xác minh.
+- Migration production đã áp dụng:
+  `202607300005_customer_quick_actions.sql`.
+- Quality gate tại mốc này: lint/typecheck đạt; 125/125 unit test đạt;
+  11/11 integration test Supabase đạt, gồm audit Quick Action.
 
 ## Trạng thái tổng thể
 

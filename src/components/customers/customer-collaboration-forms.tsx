@@ -42,6 +42,7 @@ export function CustomerCollaborationForms({
   return (
     <div className="grid gap-4 xl:grid-cols-2">
       <form
+        id="customer-note-form"
         action={noteAction}
         className="rounded-2xl border border-primary/15 bg-primary-soft/35 p-4"
       >

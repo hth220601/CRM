@@ -24,6 +24,10 @@ repository chưa có tag release. Version hiện tại trong `package.json` là
   hiệu tên, liên hệ, website, địa chỉ; tự động lưu gợi ý đối soát sau khi tạo.
 - Luồng override duplicate dành cho permission `customer.duplicate.override`, bắt
   buộc hồ sơ tham chiếu và lý do, lưu đầy đủ người thực hiện/thời điểm và audit.
+- Customer Workspace với 10 Quick Actions được lọc theo quyền, Customer Context
+  server-side và tự điền khách hàng/liên hệ chính vào các form nghiệp vụ.
+- Permission `customer.quick_action.use` và audit `quick_create` xác minh quan hệ giữa
+  khách hàng với liên hệ, cơ hội, báo giá hoặc hoạt động mới.
 
 - Nền tảng Next.js App Router, TypeScript strict, Supabase SSR và UI tiếng Việt.
 - Auth mật khẩu/magic link/reset, onboarding atomic, lời mời và multi-workspace.

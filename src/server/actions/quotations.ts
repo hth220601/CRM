@@ -9,6 +9,7 @@ import { calculateQuotationTotals } from "@/src/lib/commercial/money";
 import { hasPermission } from "@/src/lib/permissions";
 import { sanitizePlainText } from "@/src/lib/security/content";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
+import { recordCustomerQuickAction } from "@/src/server/services/customers";
 import { resolveTenantSession } from "@/src/lib/tenant/context";
 import { renderQuotationPdf } from "@/src/server/pdf/quotation";
 import { getQuotationDetail } from "@/src/server/queries/quotations";
@@ -163,7 +164,16 @@ export async function createQuotationAction(
   if (error || !result?.quotation_id) {
     return actionFailure("Chưa thể tạo báo giá.", error?.code);
   }
+  await recordCustomerQuickAction({
+    customerId: parsed.data.customerId,
+    entityId: String(result.quotation_id),
+    entityType: "quotation",
+    organizationId: authorized.context.organizationId,
+    source: formData.get("customerContextSource"),
+    supabase: authorized.supabase,
+  });
   revalidatePath("/app/bao-gia");
+  revalidatePath(`/app/khach-hang/${parsed.data.customerId}`);
   redirect(`/app/bao-gia/${result.quotation_id}?created=1`);
 }
 

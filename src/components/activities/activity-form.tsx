@@ -66,16 +66,29 @@ export function ActivityForm({
   options,
   activity,
   timeZone,
+  preferredCustomerId,
+  preferredTypeId,
+  preferredContactId,
 }: {
   action: ActivityFormAction;
   options: ActivityFormOptions;
   activity?: ActivityDetail;
   timeZone: string;
+  preferredCustomerId?: string;
+  preferredTypeId?: string;
+  preferredContactId?: string;
 }) {
   const [state, formAction] = useActionState(action, initialState);
 
   return (
     <form action={formAction} className="space-y-6">
+      {preferredCustomerId && !activity ? (
+        <input
+          type="hidden"
+          name="customerContextSource"
+          value="customer_workspace"
+        />
+      ) : null}
       {!state.ok && state.error ? (
         <Alert tone="danger" title="Chưa thể lưu">
           {state.error}
@@ -109,7 +122,9 @@ export function ActivityForm({
               id="activityTypeId"
               name="activityTypeId"
               required
-              defaultValue={activity?.typeId ?? options.types[0]?.id ?? ""}
+              defaultValue={
+                activity?.typeId ?? preferredTypeId ?? options.types[0]?.id ?? ""
+              }
               className={selectClass}
             >
               <option value="" disabled>
@@ -202,7 +217,10 @@ export function ActivityForm({
             <select
               id="customerId"
               name="customerId"
-              defaultValue={activity?.customerId ?? ""}
+              disabled={Boolean(preferredCustomerId) && !activity}
+              defaultValue={
+                activity?.customerId ?? preferredCustomerId ?? ""
+              }
               className={selectClass}
             >
               <option value="">Không liên kết</option>
@@ -212,13 +230,20 @@ export function ActivityForm({
                 </option>
               ))}
             </select>
+            {preferredCustomerId && !activity ? (
+              <input
+                type="hidden"
+                name="customerId"
+                value={preferredCustomerId}
+              />
+            ) : null}
           </div>
           <div className="space-y-2">
             <Label htmlFor="contactId">Liên hệ</Label>
             <select
               id="contactId"
               name="contactId"
-              defaultValue={activity?.contactId ?? ""}
+              defaultValue={activity?.contactId ?? preferredContactId ?? ""}
               className={selectClass}
             >
               <option value="">Không liên kết</option>

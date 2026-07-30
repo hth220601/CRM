@@ -7,6 +7,7 @@ import type { ActionResult } from "@/src/lib/errors";
 import { hasPermission } from "@/src/lib/permissions";
 import { sanitizePlainText } from "@/src/lib/security/content";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
+import { recordCustomerQuickAction } from "@/src/server/services/customers";
 import {
   resolveTenantSession,
   type ActiveTenantContext,
@@ -350,7 +351,16 @@ export async function createOpportunityAction(
     );
   }
 
+  await recordCustomerQuickAction({
+    customerId: parsed.data.customerId,
+    entityId: String(data.id),
+    entityType: "opportunity",
+    organizationId: authorized.context.organizationId,
+    source: formData.get("customerContextSource"),
+    supabase: authorized.supabase,
+  });
   revalidatePath("/app/co-hoi");
+  revalidatePath(`/app/khach-hang/${parsed.data.customerId}`);
   redirect(`/app/co-hoi/${data.id}?created=1`);
 }
 

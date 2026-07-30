@@ -550,6 +550,30 @@ describe.skipIf(!hasIntegrationEnvironment).sequential(
       expect(contact.data?.id).toMatch(
         /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
       );
+      const quickActionAudit = await tenantA.client.rpc(
+        "record_customer_quick_action",
+        {
+          p_organization_id: tenantA.organizationId,
+          p_customer_id: tenantA.customerIds[0],
+          p_entity_type: "contact",
+          p_entity_id: contact.data!.id,
+        },
+      );
+      expect(quickActionAudit.error).toBeNull();
+      const auditRow = await tenantA.client
+        .from("audit_logs")
+        .select("action,entity_type,entity_id,metadata")
+        .eq("organization_id", tenantA.organizationId)
+        .eq("action", "quick_create")
+        .eq("entity_id", contact.data!.id)
+        .single();
+      expect(auditRow.error).toBeNull();
+      expect(auditRow.data).toMatchObject({
+        action: "quick_create",
+        entity_type: "contact",
+        entity_id: contact.data!.id,
+        metadata: { source: "customer_workspace" },
+      });
 
       const nextNumber = await tenantA.client.rpc("next_document_number", {
         p_organization_id: tenantA.organizationId,

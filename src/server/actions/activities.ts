@@ -8,6 +8,7 @@ import type { ActionResult } from "@/src/lib/errors";
 import { hasPermission } from "@/src/lib/permissions";
 import { sanitizePlainText } from "@/src/lib/security/content";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
+import { recordCustomerQuickAction } from "@/src/server/services/customers";
 import {
   resolveTenantSession,
   type ActiveTenantContext,
@@ -247,6 +248,17 @@ export async function createActivityAction(
     return mutationFailure("Chưa thể tạo hoạt động.", error?.code);
   }
 
+  if (parsed.data.customerId) {
+    await recordCustomerQuickAction({
+      customerId: parsed.data.customerId,
+      entityId: String(data.id),
+      entityType: "activity",
+      organizationId: authorized.context.organizationId,
+      source: formData.get("customerContextSource"),
+      supabase: authorized.supabase,
+    });
+    revalidatePath(`/app/khach-hang/${parsed.data.customerId}`);
+  }
   revalidatePath("/app/hoat-dong");
   revalidatePath("/app/ban-lam-viec");
   revalidatePath("/app/lich");

@@ -27,10 +27,12 @@ export function FileUploadPanel({
   categories,
   targets,
   canManageCategories,
+  preferredTarget,
 }: {
   categories: FileCategoryOption[];
   targets: FileUploadTarget[];
   canManageCategories: boolean;
+  preferredTarget?: string;
 }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -188,7 +190,12 @@ export function FileUploadPanel({
               required
               disabled={busy || targets.length === 0}
               name="target"
-              defaultValue=""
+              defaultValue={
+                preferredTarget &&
+                targets.some((target) => target.value === preferredTarget)
+                  ? preferredTarget
+                  : ""
+              }
               className="min-h-11 rounded-xl border border-border bg-surface px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-primary/20"
             >
               <option value="" disabled>

@@ -11,6 +11,7 @@ import {
 import { StatusBadge } from "@/src/components/entity/status-badge";
 import { CustomFieldValueForm } from "@/src/components/entity/custom-field-value-form";
 import { CustomerCollaborationForms } from "@/src/components/customers/customer-collaboration-forms";
+import { CustomerQuickActions } from "@/src/components/customers/customer-quick-actions";
 import { Badge } from "@/src/components/ui/badge";
 import { buttonVariants } from "@/src/components/ui/button";
 import {
@@ -30,6 +31,7 @@ import type {
   CustomerDuplicateSuggestion,
 } from "@/src/server/queries/customers";
 import type { EntityCustomField } from "@/src/server/queries/custom-fields";
+import type { CustomerQuickAction } from "@/src/server/services/customers";
 
 export type CustomerDetailTab =
   | "overview"
@@ -693,6 +695,7 @@ export function CustomerDetail({
   canDelete,
   customFields,
   mentionableMembers,
+  quickActions,
 }: {
   customer: CustomerDetailData;
   activeTab: CustomerDetailTab;
@@ -703,6 +706,7 @@ export function CustomerDetail({
   canDelete: boolean;
   customFields: EntityCustomField[];
   mentionableMembers: Array<{ userId: string; displayName: string }>;
+  quickActions: CustomerQuickAction[];
 }) {
   return (
     <div className="space-y-6">
@@ -783,6 +787,8 @@ export function CustomerDetail({
           </div>
         </div>
       </header>
+
+      <CustomerQuickActions actions={quickActions} />
 
       <nav
         className="flex gap-1 overflow-x-auto rounded-2xl border bg-surface p-1.5 shadow-card"

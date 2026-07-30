@@ -55,6 +55,7 @@ export interface ActivityListResult {
 export interface ActivityOption {
   id: string;
   name: string;
+  key?: string;
   customerId?: string | null;
   color?: string | null;
 }
@@ -306,7 +307,7 @@ export async function getActivityFormOptions(
   const [types, customers, contacts, opportunities, teams] = await Promise.all([
     supabase
       .from("activity_types")
-      .select("id,name,color")
+      .select("id,key,name,color")
       .eq("organization_id", context.organizationId)
       .eq("is_active", true)
       .order("sort_order"),
@@ -358,6 +359,7 @@ export async function getActivityFormOptions(
   return {
     types: (types.data ?? []).map((row) => ({
       id: String(row.id),
+      key: typeof row.key === "string" ? row.key : undefined,
       name: String(row.name),
       color: typeof row.color === "string" ? row.color : null,
     })),

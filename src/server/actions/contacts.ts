@@ -7,6 +7,7 @@ import type { ActionResult } from "@/src/lib/errors";
 import { hasPermission } from "@/src/lib/permissions";
 import { sanitizePlainText } from "@/src/lib/security/content";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
+import { recordCustomerQuickAction } from "@/src/server/services/customers";
 import { resolveTenantSession } from "@/src/lib/tenant/context";
 import { contactSchema } from "@/src/lib/validation/crm";
 import {
@@ -218,6 +219,14 @@ export async function createContactAction(
     .single();
   if (error || !data) return contactMutationError(error?.code);
 
+  await recordCustomerQuickAction({
+    customerId: parsed.data.customerId,
+    entityId: String(data.id),
+    entityType: "contact",
+    organizationId: context.organizationId,
+    source: formData.get("customerContextSource"),
+    supabase,
+  });
   revalidatePath("/app/lien-he");
   revalidatePath(`/app/khach-hang/${parsed.data.customerId}`);
   redirect(`/app/lien-he/${data.id}?created=1`);

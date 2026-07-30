@@ -74,6 +74,13 @@ export function ContactForm({
 
   return (
     <form action={saveAction} className="space-y-6">
+      {preferredCustomerId && !contact ? (
+        <input
+          type="hidden"
+          name="customerContextSource"
+          value="customer_workspace"
+        />
+      ) : null}
       {contact ? (
         <input type="hidden" name="contactId" value={contact.id} />
       ) : null}
@@ -125,6 +132,7 @@ export function ContactForm({
               id="customerId"
               name="customerId"
               required
+              disabled={Boolean(preferredCustomerId) && !contact}
               defaultValue={
                 contact?.customerId ?? preferredCustomerId ?? ""
               }
@@ -139,6 +147,18 @@ export function ContactForm({
                 </option>
               ))}
             </select>
+            {preferredCustomerId && !contact ? (
+              <input
+                type="hidden"
+                name="customerId"
+                value={preferredCustomerId}
+              />
+            ) : null}
+            {preferredCustomerId && !contact ? (
+              <p className="text-xs text-muted">
+                Khách hàng được khóa theo hồ sơ đang thao tác.
+              </p>
+            ) : null}
             <FieldError state={state} name="customerId" />
           </div>
           <div className="space-y-2 md:col-span-2">
