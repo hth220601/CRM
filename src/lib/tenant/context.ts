@@ -48,6 +48,8 @@ interface OrganizationSettingsRow {
   organization_id: UUID;
   currency_code: string;
   timezone: string;
+  favicon_path: string | null;
+  primary_color: string;
 }
 
 export interface OrganizationMembershipOption {
@@ -58,6 +60,8 @@ export interface OrganizationMembershipOption {
   organizationLogoPath: string | null;
   currencyCode: string;
   timezone: string;
+  faviconPath: string | null;
+  primaryColor: string;
   roleId: UUID;
   roleKey: RoleKey;
   roleName: string;
@@ -72,6 +76,8 @@ export interface ActiveTenantContext extends MembershipContext {
   displayName: string;
   email: string;
   avatarPath: string | null;
+  organizationFaviconPath: string | null;
+  organizationPrimaryColor: string;
 }
 
 export type TenantSession =
@@ -146,7 +152,9 @@ export const resolveTenantSession = cache(async (): Promise<TenantSession> => {
   const organizationIds = verifiedContexts.map((row) => row.organization_id);
   const settingsResult = await supabase
     .from("organization_settings")
-    .select("organization_id, currency_code, timezone")
+    .select(
+      "organization_id, currency_code, timezone, favicon_path, primary_color",
+    )
     .in("organization_id", organizationIds);
 
   if (settingsResult.error) {
@@ -200,6 +208,8 @@ export const resolveTenantSession = cache(async (): Promise<TenantSession> => {
       organizationLogoPath: row.logo_path,
       currencyCode: settings.currency_code,
       timezone: settings.timezone,
+      faviconPath: settings.favicon_path,
+      primaryColor: settings.primary_color,
       roleId: row.role_id,
       roleKey: normalizeRoleKey(row.role_key),
       roleName: row.role_name,
@@ -260,6 +270,8 @@ export const resolveTenantSession = cache(async (): Promise<TenantSession> => {
       displayName,
       email: user.email ?? "",
       avatarPath: activeContext.profile?.avatar_path ?? null,
+      organizationFaviconPath: activeOption.faviconPath,
+      organizationPrimaryColor: activeOption.primaryColor,
     },
   };
 });

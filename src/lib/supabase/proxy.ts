@@ -5,6 +5,7 @@ import { getPublicEnvironment } from "@/src/lib/env";
 const PROTECTED_PREFIXES = [
   "/app",
   "/onboarding",
+  "/hoan-tat-dang-ky",
   "/loi-moi",
   "/platform",
 ];
@@ -14,6 +15,7 @@ const AUTH_PREFIXES = [
   "/dang-ky",
   "/quen-mat-khau",
   "/dat-lai-mat-khau",
+  "/xac-thuc-email",
 ];
 
 function isProtectedPath(pathname: string) {
@@ -75,4 +77,3 @@ export async function refreshSession(request: NextRequest) {
 
   return response;
 }
-

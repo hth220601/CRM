@@ -38,6 +38,14 @@ export function LoginForm({
         </div>
       ) : null}
       <AuthMessage state={state} />
+      {!state.ok && state.error.includes("chưa được xác thực") ? (
+        <Link
+          href="/xac-thuc-email"
+          className="block text-sm font-semibold text-primary hover:underline"
+        >
+          Gửi lại email xác thực
+        </Link>
+      ) : null}
 
       <div className="space-y-2">
         <Label htmlFor="email">Email công việc</Label>

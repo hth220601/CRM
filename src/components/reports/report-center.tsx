@@ -17,7 +17,7 @@ import {
   TriangleAlert,
   Users,
 } from "lucide-react";
-import { ReportCharts } from "@/src/components/reports/report-charts";
+import { ReportChartsLazy } from "@/src/components/reports/report-charts-lazy";
 import { ReportFilters } from "@/src/components/reports/report-filters";
 import {
   SaveReportViewForm,
@@ -130,7 +130,7 @@ export function ReportCenter({ data, view }: { data: ReportCenterData; view: Vie
             {KPI.map(({ key, label, format, icon: Icon, tone }) => <Card key={key} className="min-w-0 p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="min-h-9 text-xs font-medium leading-5 text-muted-strong">{label}</p><p className="mt-2 truncate text-xl font-bold tracking-[-0.03em]" title={metric(data.summary[key], format, data.currencyCode)}>{metric(data.summary[key], format, data.currencyCode)}</p></div><span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", tone)}><Icon className="size-[18px]" /></span></div></Card>)}
           </section>
 
-          <ReportCharts salesRows={data.salesRows} dimensionRows={data.dimensionRows} pipeline={data.pipeline} currencyCode={data.currencyCode} />
+          <ReportChartsLazy salesRows={data.salesRows} dimensionRows={data.dimensionRows} pipeline={data.pipeline} currencyCode={data.currencyCode} />
 
           <section className="grid gap-4 xl:grid-cols-2">
             <Card className="overflow-hidden xl:col-span-2"><div className="border-b border-border px-4 py-3"><h2 className="font-semibold">Bảng phân tích chi tiết</h2><p className="mt-1 text-xs text-muted">Doanh số và số đơn theo chiều đang chọn.</p></div><div className="overflow-x-auto"><table className="min-w-[640px] w-full text-sm"><thead className="bg-app text-left text-xs uppercase tracking-wide text-muted-strong"><tr><th className="px-4 py-3">Nhóm</th><th className="px-4 py-3 text-right">Đơn hàng</th><th className="px-4 py-3 text-right">Doanh số</th><th className="px-4 py-3 text-right">Tỷ trọng</th></tr></thead><tbody className="divide-y divide-border">{data.dimensionRows.length ? data.dimensionRows.map((row) => <tr key={row.key}><td className="px-4 py-3 font-medium">{row.label}</td><td className="px-4 py-3 text-right">{row.orders.toLocaleString("vi-VN")}</td><td className="px-4 py-3 text-right">{metric(row.amount, "money", data.currencyCode)}</td><td className="px-4 py-3 text-right">{data.summary.orderValue ? `${(row.amount * 100 / data.summary.orderValue).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%` : "0%"}</td></tr>) : <tr><td colSpan={4} className="px-4 py-10 text-center text-muted">Không có dữ liệu.</td></tr>}</tbody></table></div></Card>

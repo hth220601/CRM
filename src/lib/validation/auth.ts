@@ -28,6 +28,11 @@ export const signUpSchema = z
       .trim()
       .min(2, "Vui lòng nhập họ tên.")
       .max(120, "Họ tên quá dài."),
+    workspaceName: z
+      .string()
+      .trim()
+      .min(2, "Vui lòng nhập tên doanh nghiệp hoặc Workspace.")
+      .max(160, "Tên Workspace quá dài."),
     email: emailSchema,
     password: passwordSchema,
     confirmPassword: z.string(),
@@ -53,4 +58,3 @@ export const updatePasswordSchema = z
     path: ["confirmPassword"],
     message: "Mật khẩu xác nhận chưa khớp.",
   });
-

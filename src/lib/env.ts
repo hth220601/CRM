@@ -61,6 +61,18 @@ export function getPublicEnvironment(): PublicEnvironment | null {
   return parsed.success ? parsed.data : null;
 }
 
+export function getApplicationUrl() {
+  const environment = getPublicEnvironment();
+  if (!environment) return null;
+
+  const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (process.env.VERCEL_ENV === "production" && productionHost) {
+    return `https://${productionHost.replace(/^https?:\/\//, "").replace(/\/$/, "")}`;
+  }
+
+  return environment.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
+}
+
 export function requirePublicEnvironment(): PublicEnvironment {
   const parsed = publicEnvironmentSchema.safeParse(rawPublicEnvironment());
   if (!parsed.success) {
@@ -78,7 +90,8 @@ export function getServerEnvironment(): ServerEnvironment {
 
   const parsed = serverEnvironmentSchema.safeParse({
     ...rawPublicEnvironment(),
-    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    SUPABASE_SERVICE_ROLE_KEY:
+      process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY,
     RATE_LIMIT_SECRET: process.env.RATE_LIMIT_SECRET,
     AI_ENABLED: process.env.AI_ENABLED ?? "false",
     AI_PROVIDER: process.env.AI_PROVIDER ?? "disabled",

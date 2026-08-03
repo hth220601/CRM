@@ -13,7 +13,7 @@ import {
   ShoppingCart,
   TriangleAlert,
 } from "lucide-react";
-import { DashboardCharts } from "@/src/components/dashboard/dashboard-charts";
+import { DashboardChartsLazy } from "@/src/components/dashboard/dashboard-charts-lazy";
 import { DashboardFilters } from "@/src/components/dashboard/dashboard-filters";
 import { Card } from "@/src/components/ui/card";
 import type { ActiveTenantContext } from "@/src/lib/tenant/context";
@@ -304,7 +304,7 @@ export function DashboardOverview({
         </div>
       </section>
 
-      <DashboardCharts
+      <DashboardChartsLazy
         sales={data.sales}
         pipeline={data.pipeline}
         topProducts={data.topProducts}

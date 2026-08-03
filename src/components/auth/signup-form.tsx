@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Mail, UserRound } from "lucide-react";
+import { Building2, Mail, UserRound } from "lucide-react";
 import { useActionState } from "react";
 import { AuthMessage, FieldError } from "@/src/components/auth/auth-message";
 import { PasswordField } from "@/src/components/auth/password-field";
@@ -56,6 +56,23 @@ export function SignupForm() {
           />
         </div>
         <FieldError errors={errors} name="email" />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="workspaceName">Tên doanh nghiệp hoặc Workspace</Label>
+        <div className="relative">
+          <Building2 className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
+          <Input
+            id="workspaceName"
+            name="workspaceName"
+            autoComplete="organization"
+            placeholder="Công ty CP Công nghệ Biosciences"
+            className="pl-10"
+            invalid={Boolean(errors?.workspaceName)}
+            required
+          />
+        </div>
+        <FieldError errors={errors} name="workspaceName" />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -118,4 +135,3 @@ export function SignupForm() {
     </form>
   );
 }
-

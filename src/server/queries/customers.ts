@@ -268,6 +268,19 @@ export interface CustomerDetail extends CustomerListRow {
   comments: CustomerComment[];
 }
 
+export type CustomerDetailSection =
+  | "overview"
+  | "contacts"
+  | "opportunities"
+  | "activities"
+  | "quotations"
+  | "orders"
+  | "finance"
+  | "files"
+  | "notes"
+  | "custom"
+  | "duplicates";
+
 export interface CustomerDuplicateSuggestion {
   id: string;
   code: string;
@@ -748,6 +761,7 @@ async function authorNameMap(userIds: readonly string[]) {
 export async function getCustomerDetail(
   context: ActiveTenantContext,
   customerId: string,
+  section: CustomerDetailSection = "overview",
 ): Promise<CustomerDetail | null> {
   const supabase = await createServerSupabaseClient();
   if (!supabase) throw new Error("Supabase chưa được cấu hình.");
@@ -773,6 +787,8 @@ export async function getCustomerDetail(
   if (!customerData) return null;
 
   const customer = customerData as unknown as Record<string, unknown>;
+  const emptyListResult = { data: [] as Record<string, unknown>[], error: null };
+  const emptySingleResult = { data: null, error: null };
   const [
     addressesResult,
     contactsResult,
@@ -786,15 +802,15 @@ export async function getCustomerDetail(
     notesResult,
     threadResult,
   ] = await Promise.all([
-    supabase
+    section === "overview" ? supabase
       .from("customer_addresses")
       .select("*")
       .eq("organization_id", context.organizationId)
       .eq("customer_id", customerId)
       .is("deleted_at", null)
       .order("is_primary", { ascending: false })
-      .order("created_at"),
-    supabase
+      .order("created_at") : Promise.resolve(emptyListResult),
+    section === "contacts" ? supabase
       .from("contacts")
       .select(
         "id, full_name, job_title, department_name, phone, email, is_primary, is_decision_maker, status",
@@ -803,8 +819,8 @@ export async function getCustomerDetail(
       .eq("customer_id", customerId)
       .is("deleted_at", null)
       .order("is_primary", { ascending: false })
-      .order("full_name"),
-    supabase
+      .order("full_name") : Promise.resolve(emptyListResult),
+    section === "opportunities" ? supabase
       .from("opportunities")
       .select(
         "id, code, name, expected_value, currency_code, probability, expected_close_date, closed_at, pipeline_stages(name,stage_type,color)",
@@ -813,8 +829,8 @@ export async function getCustomerDetail(
       .eq("customer_id", customerId)
       .is("deleted_at", null)
       .order("updated_at", { ascending: false })
-      .limit(100),
-    supabase
+      .limit(100) : Promise.resolve(emptyListResult),
+    section === "activities" ? supabase
       .from("activities")
       .select(
         "id, title, status, priority, starts_at, due_at, completed_at, created_at, activity_types(name)",
@@ -823,8 +839,8 @@ export async function getCustomerDetail(
       .eq("customer_id", customerId)
       .is("deleted_at", null)
       .order("created_at", { ascending: false })
-      .limit(100),
-    supabase
+      .limit(100) : Promise.resolve(emptyListResult),
+    section === "quotations" ? supabase
       .from("quotations")
       .select(
         "id, number, status, created_at, quotation_versions!quotations_current_version_fk(version_number,issue_date,valid_until,grand_total,currency_code)",
@@ -833,8 +849,8 @@ export async function getCustomerDetail(
       .eq("customer_id", customerId)
       .is("deleted_at", null)
       .order("created_at", { ascending: false })
-      .limit(100),
-    supabase
+      .limit(100) : Promise.resolve(emptyListResult),
+    section === "orders" ? supabase
       .from("orders")
       .select(
         "id, number, status, payment_status, delivery_status, order_date, grand_total, currency_code",
@@ -843,8 +859,8 @@ export async function getCustomerDetail(
       .eq("customer_id", customerId)
       .is("deleted_at", null)
       .order("order_date", { ascending: false })
-      .limit(100),
-    supabase
+      .limit(100) : Promise.resolve(emptyListResult),
+    section === "finance" ? supabase
       .from("payments")
       .select(
         "id, payment_number, received_at, amount, unallocated_amount, currency_code, payment_method, reference_number, status",
@@ -852,8 +868,8 @@ export async function getCustomerDetail(
       .eq("organization_id", context.organizationId)
       .eq("customer_id", customerId)
       .order("received_at", { ascending: false })
-      .limit(100),
-    supabase
+      .limit(100) : Promise.resolve(emptyListResult),
+    section === "finance" ? supabase
       .from("receivables")
       .select(
         "id, order_id, due_date, original_amount, outstanding_amount, currency_code, status, orders(number)",
@@ -861,8 +877,8 @@ export async function getCustomerDetail(
       .eq("organization_id", context.organizationId)
       .eq("customer_id", customerId)
       .order("due_date", { ascending: false })
-      .limit(100),
-    supabase
+      .limit(100) : Promise.resolve(emptyListResult),
+    section === "files" ? supabase
       .from("attachments")
       .select(
         "id, original_file_name, mime_type, size_bytes, status, storage_bucket, storage_path, uploaded_at, created_at, file_categories(name), attachment_links!inner(entity_type,entity_id)",
@@ -872,8 +888,8 @@ export async function getCustomerDetail(
       .eq("attachment_links.entity_id", customerId)
       .neq("status", "deleted")
       .order("created_at", { ascending: false })
-      .limit(100),
-    supabase
+      .limit(100) : Promise.resolve(emptyListResult),
+    section === "notes" ? supabase
       .from("notes")
       .select(
         "id, title, content_plain, is_pinned, created_by, created_at, updated_at",
@@ -884,15 +900,15 @@ export async function getCustomerDetail(
       .is("deleted_at", null)
       .order("is_pinned", { ascending: false })
       .order("created_at", { ascending: false })
-      .limit(100),
-    supabase
+      .limit(100) : Promise.resolve(emptyListResult),
+    section === "notes" ? supabase
       .from("discussion_threads")
       .select("id")
       .eq("organization_id", context.organizationId)
       .eq("entity_type", "customer")
       .eq("entity_id", customerId)
       .is("archived_at", null)
-      .maybeSingle(),
+      .maybeSingle() : Promise.resolve(emptySingleResult),
   ]);
 
   const relatedResults = [

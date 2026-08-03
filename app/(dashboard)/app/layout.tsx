@@ -13,20 +13,12 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const tenantSession = await resolveTenantSession();
   if (tenantSession.status !== "ready") return {};
-  const supabase = await createServerSupabaseClient();
-  if (!supabase) {
-    return { title: tenantSession.context.organizationName };
-  }
-  const { data: settings } = await supabase
-    .from("organization_settings")
-    .select("favicon_path")
-    .eq("organization_id", tenantSession.context.organizationId)
-    .maybeSingle();
-  const faviconPath = (settings?.favicon_path as string | null) ?? null;
+  const faviconPath = tenantSession.context.organizationFaviconPath;
+  const supabase = faviconPath ? await createServerSupabaseClient() : null;
   const faviconUrl = faviconPath
-    ? supabase.storage
+    ? supabase?.storage
         .from("tenant-branding")
-        .getPublicUrl(faviconPath).data.publicUrl
+        .getPublicUrl(faviconPath).data.publicUrl ?? null
     : null;
   return {
     title: tenantSession.context.organizationName,
@@ -58,29 +50,15 @@ export default async function AuthenticatedAppLayout({
 
   let notifications: ShellNotification[] = [];
   let notificationsUnavailable = false;
-  let primaryColor: string | undefined;
+  const primaryColor = /^#[0-9a-f]{6}$/i.test(
+    tenantSession.context.organizationPrimaryColor,
+  )
+    ? tenantSession.context.organizationPrimaryColor
+    : undefined;
   try {
     notifications = await getShellNotifications(tenantSession.context);
   } catch {
     notificationsUnavailable = true;
-  }
-  try {
-    const supabase = await createServerSupabaseClient();
-    const { data: branding } = supabase
-      ? await supabase
-          .from("organization_settings")
-          .select("primary_color")
-          .eq("organization_id", tenantSession.context.organizationId)
-          .maybeSingle()
-      : { data: null };
-    if (
-      typeof branding?.primary_color === "string" &&
-      /^#[0-9a-f]{6}$/i.test(branding.primary_color)
-    ) {
-      primaryColor = branding.primary_color;
-    }
-  } catch {
-    primaryColor = undefined;
   }
 
   return (

@@ -103,6 +103,13 @@ Không chạy `supabase/seed.sql` trên production. Chi tiết:
 - [RLS](docs/security/RLS.md) và
   [ma trận permission](docs/security/PERMISSIONS.md)
 - [Biến môi trường và chạy local](docs/setup/LOCAL_DEVELOPMENT.md)
+- [Luồng xác thực](docs/auth/AUTHENTICATION_FLOW.md),
+  [xác thực email](docs/auth/EMAIL_VERIFICATION.md) và
+  [xử lý sự cố Auth](docs/auth/AUTH_TROUBLESHOOTING.md)
+- [Biến Auth khi deploy](docs/deployment/AUTH_ENVIRONMENT_VARIABLES.md) và
+  [cấu hình email provider](docs/deployment/EMAIL_PROVIDER.md)
+- [Performance baseline](docs/performance/PERFORMANCE_BASELINE.md) và
+  [các tối ưu đã áp dụng](docs/performance/PERFORMANCE_OPTIMIZATION.md)
 - [Import khách hàng](docs/data/IMPORT_CUSTOMERS.md) và
   [trạng thái import sản phẩm](docs/data/IMPORT_PRODUCTS.md)
 - [Billing, email và AI adapter](docs/integrations/BILLING_AND_AI.md)

@@ -1,6 +1,61 @@
 # BioCRM — Tiến độ triển khai
 
-Cập nhật gần nhất: 30/07/2026 (Asia/Ho_Chi_Minh)
+Cập nhật gần nhất: 03/08/2026 (Asia/Ho_Chi_Minh)
+
+## Đợt ổn định Authentication & Performance — 03/08/2026
+
+| Milestone | Trạng thái | Kết quả hiện tại |
+| --- | --- | --- |
+| 0 — Repository và environment audit | Hoàn thành | Worktree sạch trên `main`; Next.js 16.2.11/React 19/Supabase SSR. Đã rà auth action, callback, proxy, cookie, onboarding RPC, trigger profile, RLS, migrations và biến môi trường mà không in secret. |
+| 1 — Authentication reproduction | Hoàn thành | Đã tái hiện lỗi đăng ký trên production: server action trả lỗi chung và không tạo Auth User. Trigger `auth.users -> profiles` đã được kiểm chứng riêng và hoạt động; dữ liệu thử đã được xóa. |
+| 2 — Authentication fix | Hoàn thành, đã deploy | URL production đã chuẩn hóa; lỗi provider được ánh xạ rõ; resend/cooldown, callback PKCE/token hash, session verification và trang chờ xác thực đã hoạt động. Production đã xác nhận mã lỗi thật là `over_email_send_rate_limit` từ email provider mặc định của Supabase. |
+| 3 — Workspace provisioning | Hoàn thành, đã migrate production | Onboarding intent được lưu server-side; RPC transaction có row lock/idempotency, tự xử lý slug xung đột và tạo đúng một workspace + owner membership sau xác thực. |
+| 4–6 — UX, observability, security | Hoàn thành | Structured log có correlation ID/duration/error code; callback chỉ redirect nội bộ; rate limit, recovery UX và bộ tài liệu vận hành/bảo mật đã được bổ sung. |
+| 7–9 — Performance và quality gate | Hoàn thành, đã deploy | Đã đo baseline, giảm khoảng 34% entry JS Dashboard và 33% Báo cáo, bỏ query tenant settings lặp, chỉ tải tab đang mở ở Customer Detail. Quality gate và production smoke test desktop/mobile đạt. |
+
+### Audit và root cause ban đầu
+
+- `.env.local` vẫn trỏ `NEXT_PUBLIC_APP_URL` tới miền ChatGPT Site cũ, không phải
+  production Vercel. Đây là cấu hình có thể sinh verification callback sai miền.
+- Vercel project hiện không lưu environment variables ở cấp project; deployment đang
+  chạy là bản production prebuilt. Cấu hình runtime vì vậy không bền vững cho lần deploy
+  tiếp theo và cần được chuẩn hóa trước khi phát hành bản sửa.
+- Production `POST /dang-ky` đã được chạy bằng tài khoản thử: UI trả
+  “Chưa thể tạo tài khoản”, Auth User không được tạo, nhưng code hiện nuốt provider
+  error code và không ghi structured log nên chưa phân biệt được delivery/rate-limit ở
+  log Vercel.
+- Supabase Auth hiện có 4 user, 1 user chưa xác thực; toàn bộ 4 user đều có profile,
+  chứng minh trigger tạo profile đang hoạt động. Có 2 user đã xác thực nhưng chưa có
+  membership, cho thấy luồng hiện tại có thể dừng sau xác thực mà chưa hoàn tất Workspace.
+- Form đăng ký chưa thu tên Workspace. Ý định onboarding không được lưu server-side;
+  callback chỉ tạo session rồi chuyển sang form `/onboarding`. Vì vậy Workspace không
+  được provisioning tự động và callback mở ở thiết bị khác không có cơ chế phục hồi
+  onboarding intent.
+- `create_organization_with_owner` chạy transaction trong PostgreSQL, nhưng callback
+  chưa gọi RPC này và chưa có idempotency key/row lock cho registration provisioning.
+- Callback đã hỗ trợ cả PKCE `code` và `token_hash`, đồng thời redirect nội bộ đã có
+  allowlist; phần còn thiếu là error recovery, provisioning, correlation ID và template
+  email dùng token hash cho kiểm thử khác thiết bị.
+
+### Kết quả khắc phục và giới hạn kiểm thử
+
+- Migration `202608030001_auth_onboarding_state_machine.sql` đã được áp dụng production;
+  DB lint đạt, chỉ còn một warning có sẵn trong fixture integration không thuộc luồng Auth.
+- Bản Auth đã deploy tại `https://biocrm-vn.vercel.app`. Smoke test xác nhận form nhận
+  tên workspace, trang chờ email, callback lỗi an toàn và structured log production.
+- Lần đăng ký production trả chính xác `over_email_send_rate_limit`; cần cấu hình Custom
+  SMTP trong Supabase để phục vụ người dùng thật, không phải thay đổi database/Vercel.
+- Lint, typecheck, 140 unit test và production build đã đạt trước vòng tối ưu cuối.
+- Test race/idempotency có fixture tự dọn nhưng chưa chạy trên production vì có thao tác
+  tạo/xóa Auth User và workspace. Chỉ chạy trên staging riêng hoặc sau phê duyệt rủi ro
+  rõ ràng; không coi suite bị skip là bằng chứng production đã qua integration test.
+- Bản cuối đã alias tại `https://biocrm-vn.vercel.app`; Vercel remote build đạt. Lint,
+  typecheck, 140/140 unit test, local production build và 9/9 public E2E áp dụng trên
+  production đạt; 1 ca desktop được skip đúng thiết kế vì chỉ kiểm tra mobile.
+- Smoke test phát hiện rồi đã sửa focus bàn phím trên mobile bằng skip link tới nội dung
+  Auth. Callback có `next=https://evil.example` vẫn quay về trang lỗi nội bộ, không có
+  open redirect.
+
 
 ## Đợt nâng cấp Customer Intelligence & Product Import — 30/07/2026
 

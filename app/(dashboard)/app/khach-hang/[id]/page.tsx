@@ -62,7 +62,7 @@ export default async function CustomerDetailPage({
   );
   const [customer, suggestions, customFields, mentionableMembers] =
     await Promise.all([
-    getCustomerDetail(session.context, id),
+    getCustomerDetail(session.context, id, activeTab),
     activeTab === "duplicates"
       ? getCustomerDuplicateSuggestions(session.context, id)
       : Promise.resolve([]),

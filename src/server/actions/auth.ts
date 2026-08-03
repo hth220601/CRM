@@ -1,9 +1,18 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import type { ActionResult } from "@/src/lib/errors";
 import { recordAuthAudit } from "@/src/lib/audit/auth";
-import { getPublicEnvironment } from "@/src/lib/env";
+import {
+  mapAuthError,
+  slugifyWorkspaceName,
+} from "@/src/lib/auth/registration";
+import {
+  createAuthRequestContext,
+  writeAuthTelemetry,
+} from "@/src/lib/auth/telemetry";
+import { getApplicationUrl } from "@/src/lib/env";
 import { safeInternalRedirect } from "@/src/lib/security/redirect";
 import {
   consumeRateLimit,
@@ -61,6 +70,7 @@ export async function signInAction(
 
   const supabase = await createServerSupabaseClient();
   if (!supabase) return initialConfigurationError;
+  const telemetry = await createAuthRequestContext("/dang-nhap", "login");
 
   try {
     const networkKey = await requestNetworkFingerprint();
@@ -86,15 +96,32 @@ export async function signInAction(
   });
 
   if (error) {
+    const failure = mapAuthError(error, "login");
+    writeAuthTelemetry({
+      action: telemetry.action,
+      correlationId: telemetry.correlationId,
+      durationMs: Math.round(performance.now() - telemetry.startedAt),
+      errorCode: error.code ?? failure.code,
+      result: "failure",
+      route: telemetry.route,
+    });
     return {
       ok: false,
-      error: "Email hoặc mật khẩu chưa chính xác.",
+      error: failure.message,
       code: "AUTH_REQUIRED",
     };
   }
 
   await recordAuthAudit(supabase, "login");
-  redirect(safeInternalRedirect(parsed.data.redirectTo));
+  writeAuthTelemetry({
+    action: telemetry.action,
+    correlationId: telemetry.correlationId,
+    durationMs: Math.round(performance.now() - telemetry.startedAt),
+    result: "success",
+    route: telemetry.route,
+  });
+  const destination = safeInternalRedirect(parsed.data.redirectTo);
+  redirect(`/hoan-tat-dang-ky?next=${encodeURIComponent(destination)}`);
 }
 
 export async function signUpAction(
@@ -103,6 +130,7 @@ export async function signUpAction(
 ): Promise<AuthActionState> {
   const parsed = signUpSchema.safeParse({
     fullName: formValue(formData, "fullName"),
+    workspaceName: formValue(formData, "workspaceName"),
     email: formValue(formData, "email"),
     password: formValue(formData, "password"),
     confirmPassword: formValue(formData, "confirmPassword"),
@@ -118,9 +146,10 @@ export async function signUpAction(
     };
   }
 
-  const environment = getPublicEnvironment();
+  const applicationUrl = getApplicationUrl();
   const supabase = await createServerSupabaseClient();
-  if (!environment || !supabase) return initialConfigurationError;
+  if (!applicationUrl || !supabase) return initialConfigurationError;
+  const telemetry = await createAuthRequestContext("/dang-ky", "registration");
 
   try {
     const networkKey = await requestNetworkFingerprint();
@@ -140,31 +169,138 @@ export async function signUpAction(
     };
   }
 
-  const { error } = await supabase.auth.signUp({
+  writeAuthTelemetry({
+    action: telemetry.action,
+    correlationId: telemetry.correlationId,
+    result: "started",
+    route: telemetry.route,
+  });
+
+  const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      data: { full_name: parsed.data.fullName },
-      emailRedirectTo: `${environment.NEXT_PUBLIC_APP_URL}/auth/callback?next=/onboarding`,
+      data: {
+        full_name: parsed.data.fullName,
+        onboarding_intent_version: 1,
+        requested_workspace_name: parsed.data.workspaceName,
+        requested_workspace_slug: slugifyWorkspaceName(parsed.data.workspaceName),
+      },
+      emailRedirectTo: `${applicationUrl}/auth/callback?next=/app`,
     },
   });
 
   if (error) {
+    const failure = mapAuthError(error, "signup");
+    writeAuthTelemetry({
+      action: telemetry.action,
+      correlationId: telemetry.correlationId,
+      durationMs: Math.round(performance.now() - telemetry.startedAt),
+      errorCode: error.code ?? failure.code,
+      result: "failure",
+      route: telemetry.route,
+    });
     return {
       ok: false,
-      error:
-        error.code === "user_already_exists"
-          ? "Email này đã được đăng ký."
-          : "Chưa thể tạo tài khoản. Vui lòng thử lại.",
-      code: error.code === "user_already_exists" ? "CONFLICT" : "INTERNAL",
+      error: failure.message,
+      code:
+        failure.code === "AUTH_RATE_LIMITED"
+          ? "RATE_LIMITED"
+          : error.code === "user_already_exists"
+            ? "CONFLICT"
+            : "INTERNAL",
     };
   }
 
+  writeAuthTelemetry({
+    action: telemetry.action,
+    correlationId: telemetry.correlationId,
+    durationMs: Math.round(performance.now() - telemetry.startedAt),
+    result: "success",
+    route: telemetry.route,
+    userId: data.user?.id,
+  });
+
+  redirect(`/xac-thuc-email?email=${encodeURIComponent(parsed.data.email)}`);
+}
+
+export async function resendVerificationAction(
+  _previousState: AuthActionState,
+  formData: FormData,
+): Promise<AuthActionState> {
+  const parsed = forgotPasswordSchema.safeParse({
+    email: formValue(formData, "email"),
+  });
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: "Email không hợp lệ.",
+      code: "VALIDATION",
+      fieldErrors: fieldErrors(parsed.error),
+    };
+  }
+
+  const applicationUrl = getApplicationUrl();
+  const supabase = await createServerSupabaseClient();
+  if (!applicationUrl || !supabase) return initialConfigurationError;
+  const telemetry = await createAuthRequestContext(
+    "/xac-thuc-email",
+    "verification_resend",
+  );
+
+  try {
+    const networkKey = await requestNetworkFingerprint();
+    await consumeRateLimit({
+      bucket: "auth_signup",
+      key: await hashSensitiveKey(`resend:${parsed.data.email}:${networkKey}`),
+      limit: 3,
+      windowSeconds: 60 * 60,
+    });
+  } catch {
+    return {
+      ok: false,
+      error: "Bạn đã gửi lại quá nhiều lần. Vui lòng chờ trước khi thử lại.",
+      code: "RATE_LIMITED",
+    };
+  }
+
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: parsed.data.email,
+    options: {
+      emailRedirectTo: `${applicationUrl}/auth/callback?next=/app`,
+    },
+  });
+
+  if (error) {
+    const failure = mapAuthError(error, "resend");
+    writeAuthTelemetry({
+      action: telemetry.action,
+      correlationId: telemetry.correlationId,
+      durationMs: Math.round(performance.now() - telemetry.startedAt),
+      errorCode: error.code ?? failure.code,
+      result: "failure",
+      route: telemetry.route,
+    });
+    return {
+      ok: false,
+      error: failure.message,
+      code:
+        failure.code === "AUTH_RATE_LIMITED" ? "RATE_LIMITED" : "INTERNAL",
+    };
+  }
+
+  writeAuthTelemetry({
+    action: telemetry.action,
+    correlationId: telemetry.correlationId,
+    durationMs: Math.round(performance.now() - telemetry.startedAt),
+    result: "success",
+    route: telemetry.route,
+  });
   return {
     ok: true,
     data: {},
-    message:
-      "Đã tạo tài khoản. Vui lòng kiểm tra email để xác minh trước khi đăng nhập.",
+    message: "Yêu cầu gửi lại đã được tiếp nhận. Hãy kiểm tra Inbox và Spam.",
   };
 }
 
@@ -185,9 +321,9 @@ export async function requestPasswordResetAction(
     };
   }
 
-  const environment = getPublicEnvironment();
+  const applicationUrl = getApplicationUrl();
   const supabase = await createServerSupabaseClient();
-  if (!environment || !supabase) return initialConfigurationError;
+  if (!applicationUrl || !supabase) return initialConfigurationError;
 
   try {
     const networkKey = await requestNetworkFingerprint();
@@ -207,9 +343,19 @@ export async function requestPasswordResetAction(
     };
   }
 
-  await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: `${environment.NEXT_PUBLIC_APP_URL}/auth/callback?next=/dat-lai-mat-khau`,
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: `${applicationUrl}/auth/callback?next=/dat-lai-mat-khau`,
   });
+
+  if (error) {
+    const failure = mapAuthError(error, "password-reset");
+    return {
+      ok: false,
+      error: failure.message,
+      code:
+        failure.code === "AUTH_RATE_LIMITED" ? "RATE_LIMITED" : "INTERNAL",
+    };
+  }
 
   return {
     ok: true,
@@ -236,9 +382,9 @@ export async function requestMagicLinkAction(
     };
   }
 
-  const environment = getPublicEnvironment();
+  const applicationUrl = getApplicationUrl();
   const supabase = await createServerSupabaseClient();
-  if (!environment || !supabase) return initialConfigurationError;
+  if (!applicationUrl || !supabase) return initialConfigurationError;
 
   try {
     const networkKey = await requestNetworkFingerprint();
@@ -258,13 +404,23 @@ export async function requestMagicLinkAction(
     };
   }
 
-  await supabase.auth.signInWithOtp({
+  const { error } = await supabase.auth.signInWithOtp({
     email: parsed.data.email,
     options: {
       shouldCreateUser: false,
-      emailRedirectTo: `${environment.NEXT_PUBLIC_APP_URL}/auth/callback?next=/app`,
+      emailRedirectTo: `${applicationUrl}/auth/callback?next=/app`,
     },
   });
+
+  if (error) {
+    const failure = mapAuthError(error, "magic-link");
+    return {
+      ok: false,
+      error: failure.message,
+      code:
+        failure.code === "AUTH_RATE_LIMITED" ? "RATE_LIMITED" : "INTERNAL",
+    };
+  }
 
   return {
     ok: true,
@@ -316,5 +472,7 @@ export async function signOutAction() {
     await recordAuthAudit(supabase, "logout");
     await supabase.auth.signOut();
   }
+  const cookieStore = await cookies();
+  cookieStore.delete("biocrm_active_organization");
   redirect("/dang-nhap");
 }

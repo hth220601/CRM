@@ -8,6 +8,11 @@ repository chưa có tag release. Version hiện tại trong `package.json` là
 
 ### Added
 
+- Luồng đăng ký email có trạng thái chờ/xử lý lỗi rõ ràng, callback hỗ trợ PKCE và
+  token hash, structured auth telemetry và workspace provisioning idempotent có thể
+  phục hồi trên thiết bị khác.
+- Runbook xác thực, SMTP, bảo mật, biến môi trường và performance baseline/optimization.
+
 - Bắt đầu đợt nâng cấp Customer Intelligence & Product Import: audit kiến trúc,
   Tax Code Normalizer có cấu trúc, chính sách MST theo workspace/loại khách hàng và
   migration nền tảng chống trùng MST theo tenant.
@@ -64,6 +69,11 @@ repository chưa có tag release. Version hiện tại trong `package.json` là
   admin, backup và release bằng tiếng Việt.
 
 ### Security
+
+- Callback xác thực chỉ redirect nội bộ; onboarding intent gắn với `auth.uid()`, RLS và
+  RPC `SECURITY DEFINER` được thu hẹp quyền; secret không xuất hiện trong client/log.
+- Customer Detail chỉ tải dữ liệu tab đang mở, đồng thời loại query tenant settings bị
+  lặp và lazy-load biểu đồ nặng ở Dashboard/Báo cáo.
 
 - CSP/HSTS/nosniff/frame denial/Permissions Policy.
 - Token lời mời chỉ lưu SHA-256; callback chỉ redirect relative an toàn.

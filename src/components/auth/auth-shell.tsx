@@ -38,6 +38,12 @@ export function AuthShell({
 }) {
   return (
     <main className="relative min-h-screen overflow-hidden bg-app">
+      <a
+        href="#auth-content"
+        className="sr-only z-50 rounded-lg bg-surface px-4 py-2 font-semibold text-foreground shadow-lg focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
+        Bỏ qua tới biểu mẫu xác thực
+      </a>
       <div
         className="pointer-events-none absolute -left-36 -top-48 size-[440px] rounded-full bg-primary/10 blur-3xl"
         aria-hidden="true"
@@ -96,7 +102,11 @@ export function AuthShell({
           </div>
         </section>
 
-        <section className="flex min-h-screen items-center justify-center px-5 py-10 sm:px-8 lg:px-12 xl:px-20">
+        <section
+          id="auth-content"
+          tabIndex={-1}
+          className="flex min-h-screen items-center justify-center px-5 py-10 outline-none sm:px-8 lg:px-12 xl:px-20"
+        >
           <div className="w-full max-w-[460px]">
             <BrandMark className="mb-12 lg:hidden" />
             <div className="mb-8">
@@ -127,4 +137,3 @@ export function AuthShell({
     </main>
   );
 }
-
