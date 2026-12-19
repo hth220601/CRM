@@ -1,0 +1,580 @@
+.bio {
+  --line: #e2e6ef;
+  --sub: #5c6a82;
+  --act: #514adf;
+  min-height: 100vh;
+  background: #f7f8fc;
+  color: #182440;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.bio .wrap {
+  width: min(94%, 1440px);
+  margin: auto;
+}
+.bio .row,
+.bio .btn,
+.bio .entry,
+.bio .foot,
+.bio .date,
+.bio .tools label,
+.bio .switch button,
+.bio .notice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.bio button,
+.bio a {
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.bio :focus-visible {
+  outline: 3px solid #9095ff;
+  outline-offset: 2px;
+}
+.bio header {
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+.bio header .wrap {
+  min-height: 74px;
+  gap: 20px;
+}
+.bio .badge,
+.bio .initial,
+.bio .symbol,
+.bio .laneTitle button,
+.bio .top button {
+  display: grid;
+  place-items: center;
+}
+.bio .badge {
+  background: #f0efff;
+  color: #5249ce;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 30px;
+}
+.bio .btn,
+.bio .tools label {
+  background: white;
+  color: #384863;
+  font-weight: 600;
+  border: 1px solid #dce0ec;
+  border-radius: 10px;
+  min-height: 41px;
+  padding: 0 14px;
+  justify-content: center;
+  box-shadow: 0 1px 2px #17214506;
+}
+.bio .btn:hover,
+.bio .switch button:hover,
+.bio .top button:hover,
+.bio .laneTitle button:hover {
+  background: #f0f1fc;
+}
+.bio .btn.back {
+  margin-left: auto;
+  border: none;
+  box-shadow: none;
+}
+.bio .entry {
+  color: var(--act);
+  font-weight: 600;
+}
+.bio .heading {
+  margin: 30px 0 23px;
+  justify-content: space-between;
+}
+.bio h1 {
+  font-size: clamp(24px, 2.4vw, 34px);
+  font-weight: 730;
+  letter-spacing: -0.04em;
+  line-height: 1.25;
+}
+.bio .heading p {
+  margin-top: 5px;
+  color: var(--sub);
+}
+.bio .btn.primary {
+  background: var(--act);
+  border-color: var(--act);
+  color: white;
+  padding: 0 18px;
+  min-height: 43px;
+  box-shadow: 0 3px 7px #413fd324;
+}
+.bio .btn.primary:hover {
+  background: #403aba;
+}
+.bio .stats,
+.bio .lanes,
+.bio .pair {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.bio .stats article,
+.bio .deal,
+.bio .empty {
+  background: white;
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 4px #13234804;
+  border-radius: 14px;
+}
+.bio .stats article {
+  display: flex;
+  align-items: flex-start;
+  padding: 20px;
+  gap: 14px;
+  color: var(--sub);
+  font-weight: 500;
+}
+.bio .symbol {
+  border-radius: 12px;
+  width: 42px;
+  height: 42px;
+  background: #e9efff;
+  color: #3d64de;
+}
+.bio .stats article:nth-child(2) .symbol {
+  background: #f0eaff;
+  color: #8246cf;
+}
+.bio .stats article:last-child .symbol {
+  background: #dcf7ee;
+  color: #038565;
+}
+.bio .stats strong {
+  display: block;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  color: #172441;
+  font-size: 28px;
+  margin: 2px 0;
+}
+.bio small {
+  font-size: 13px;
+  color: var(--sub);
+  font-weight: 400;
+}
+.bio .tools {
+  margin: 24px 0 17px;
+  gap: 12px;
+}
+.bio .tools label {
+  color: var(--sub);
+  font-weight: 400;
+  width: min(340px, 45%);
+}
+.bio .tools input {
+  width: 100%;
+  min-width: 0;
+  outline: 0;
+  height: 38px;
+}
+.bio .tools input::placeholder {
+  color: #717d94;
+}
+.bio .tools label:focus-within {
+  border-color: var(--act);
+}
+.bio .due b,
+.bio .laneTitle b {
+  padding: 1px 7px;
+  border-radius: 7px;
+  font-size: 12px;
+  background: #dfe4ee;
+  font-weight: 600;
+}
+.bio .due b {
+  background: #ffede6;
+  color: #ae481d;
+}
+.bio .due[aria-pressed="true"] {
+  border-color: var(--act);
+  color: var(--act);
+  background: #eeedff;
+}
+.bio .switch {
+  margin-left: auto;
+  border-radius: 11px;
+  padding: 4px;
+  background: #e9edf5;
+  gap: 2px;
+}
+.bio .switch button {
+  padding: 7px 12px;
+  border-radius: 8px;
+  color: var(--sub);
+  font-weight: 600;
+  font-size: 13px;
+}
+.bio .switch [aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 4px #1225521a;
+  color: #282a5f;
+}
+.bio .lanes {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+}
+.bio .lane {
+  background: #edf0f7;
+  border-radius: 16px;
+  padding: 13px;
+  min-width: 0;
+}
+.bio .lane.over {
+  outline: 2px dashed var(--act);
+  background: #e4e5ff;
+}
+.bio .laneTitle,
+.bio .summary {
+  padding: 0 4px;
+}
+.bio .laneTitle i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.bio h2 {
+  font-weight: 650;
+  font-size: 16px;
+  letter-spacing: -0.015em;
+}
+.bio .laneTitle button,
+.bio .top button {
+  margin-left: auto;
+  width: 29px;
+  height: 29px;
+  background: #ffffffa8;
+  border-radius: 8px;
+}
+.bio .summary {
+  justify-content: space-between;
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 600;
+  margin: 5px 0 11px;
+}
+.bio .bar,
+.bio .bar div {
+  border-radius: 10px;
+  height: 4px;
+}
+.bio .bar {
+  margin: 0 4px 16px;
+}
+.bio .deal,
+.bio .blank {
+  display: block;
+  margin-top: 11px;
+  padding: 16px;
+  text-align: left;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.bio .deal:hover {
+  border-color: #b5b7ed;
+  box-shadow: 0 4px 14px #1e305110;
+}
+.bio .deal strong,
+.bio .deal b {
+  display: block;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.bio .deal small {
+  display: block;
+  margin-top: 4px;
+}
+.bio .deal b {
+  margin: 14px 0;
+  font-size: 16px;
+}
+.bio .foot {
+  justify-content: space-between;
+  border-top: 1px solid #eff0f6;
+  padding-top: 11px;
+}
+.bio .initial {
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #394571;
+}
+.bio .date {
+  color: var(--sub);
+  font-size: 12px;
+  gap: 6px;
+  font-weight: 550;
+}
+.bio .date.hot {
+  color: #bc4821;
+}
+.bio .date.won {
+  color: #007758;
+}
+.bio .blank,
+.bio .empty {
+  text-align: center;
+  color: var(--sub);
+  border: 1px dashed #bdc6d7;
+  border-radius: 12px;
+}
+.bio .empty {
+  padding: 48px;
+}
+.bio .empty button {
+  margin: 10px auto;
+}
+.bio .rows .deal {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 15px;
+  align-items: center;
+}
+.bio .rows .foot {
+  padding: 0;
+  border: none;
+}
+.bio footer {
+  font-size: 13px;
+  color: var(--sub);
+  padding: 22px 0 35px;
+}
+.bio .notice {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 20px;
+  background: #19253f;
+  color: white;
+  box-shadow: 0 4px 22px #17224022;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+.bio dialog {
+  margin: auto;
+  border: none;
+  border-radius: 19px;
+  width: min(94vw, 510px);
+  max-height: 93dvh;
+  padding: 24px;
+  color: inherit;
+  box-shadow: 0 22px 80px #17234330;
+}
+.bio dialog::backdrop {
+  background: #17234066;
+  backdrop-filter: blur(3px);
+}
+.bio .top {
+  margin-bottom: 20px;
+}
+.bio .top h2 {
+  font-size: 21px;
+}
+.bio form {
+  display: grid;
+  gap: 14px;
+}
+.bio .pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.bio dialog label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 13px;
+  min-width: 0;
+}
+.bio dialog :is(input, select, textarea) {
+  border: 1px solid #d5dceb;
+  border-radius: 9px;
+  padding: 10px;
+  min-width: 0;
+  width: 100%;
+  font-size: 14px;
+  font-weight: 400;
+  background: white;
+}
+.bio .next {
+  background: #f2f1ff;
+  color: #4640aa;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.bio .actions {
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+.bio .actions .primary {
+  margin-left: auto;
+}
+.bio [role="alert"] {
+  color: #ad291d;
+}
+.bio .quote {
+  display: none;
+}
+@media (max-width: 1050px) {
+  .bio .lanes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bio .stats article {
+    padding: 15px;
+    gap: 9px;
+  }
+  .bio .symbol {
+    width: 32px;
+    height: 32px;
+  }
+}
+@media (max-width: 760px) {
+  .bio .wrap {
+    width: 92%;
+  }
+  .bio header .wrap {
+    min-height: 65px;
+    gap: 10px;
+  }
+  .bio .back span,
+  .bio .stats small,
+  .bio .stats .symbol {
+    display: none;
+  }
+  .bio .btn.back {
+    padding: 0 4px;
+  }
+  .bio .entry {
+    font-size: 13px;
+    gap: 3px;
+  }
+  .bio .heading {
+    margin: 23px 0 17px;
+  }
+  .bio .heading p {
+    font-size: 12px;
+  }
+  .bio .stats {
+    gap: 6px;
+  }
+  .bio .stats article {
+    font-size: 12px;
+    padding: 10px;
+    line-height: 1.4;
+  }
+  .bio .stats article > div {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .bio .stats strong {
+    font-size: clamp(16px, 4.7vw, 24px);
+    margin-top: 7px;
+  }
+  .bio .tools {
+    flex-wrap: wrap;
+    margin: 16px 0;
+    gap: 9px;
+  }
+  .bio .tools label {
+    width: 100%;
+    font-size: 16px;
+  }
+  .bio .switch button,
+  .bio .btn {
+    font-size: 13px;
+    gap: 5px;
+    padding: 0 8px;
+  }
+  .bio .switch button {
+    min-height: 34px;
+  }
+  .bio .rows .deal {
+    grid-template-columns: 1.35fr 1fr;
+    gap: 12px;
+    font-size: 12px;
+  }
+  .bio .rows .deal b {
+    font-size: 14px;
+    text-align: right;
+  }
+  .bio .rows .foot {
+    justify-content: flex-end;
+  }
+  .bio dialog {
+    padding: 17px;
+  }
+  .bio dialog :is(input, select, textarea) {
+    font-size: 16px;
+  }
+  .bio .btn.primary {
+    padding: 0 11px;
+  }
+  .bio .heading .btn {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 600px) {
+  .bio .lanes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bio .laneTitle button {
+    width: 36px;
+    height: 36px;
+  }
+}
+@media (max-width: 400px) {
+  .bio .badge,
+  .bio .switch svg,
+  .bio .entry svg {
+    display: none;
+  }
+  .bio .heading {
+    flex-wrap: wrap;
+  }
+  .bio .stats article {
+    padding: 8px;
+  }
+  .bio .actions .btn {
+    font-size: 12px;
+  }
+}
+@media print {
+  .bio > :not(dialog),
+  .bio dialog > :not(.quote) {
+    display: none !important;
+  }
+  .bio,
+  .bio dialog[open] {
+    display: block;
+    position: static;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+    background: white;
+    box-shadow: none;
+  }
+  .bio dialog::backdrop {
+    background: transparent;
+    backdrop-filter: none;
+  }
+  .bio .quote {
+    display: grid;
+    gap: 24px;
+    overflow-wrap: anywhere;
+  }
+}

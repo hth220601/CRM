@@ -30,6 +30,9 @@ export function LoginForm({
 
   return (
     <form action={formAction} className="space-y-5" noValidate>
+      <Link href="/demo" prefetch={false} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-primary/20 bg-primary-soft px-4 py-3 text-sm font-semibold text-primary-strong transition hover:border-primary focus-visible:ring-2 focus-visible:ring-primary">
+        Trải nghiệm BioCRM không cần đăng nhập →
+      </Link>
       <input type="hidden" name="redirectTo" value={redirectTo ?? "/app"} />
 
       {externalError ? (

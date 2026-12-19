@@ -31,10 +31,16 @@ function isAuthPath(pathname: string) {
 }
 
 export async function refreshSession(request: NextRequest) {
+  if (request.nextUrl.pathname === "/demo") return NextResponse.next();
   const environment = getPublicEnvironment();
   if (!environment) return NextResponse.next({ request });
 
   let response = NextResponse.next({ request });
+  function redirectWithCookies(url: URL) {
+    const redirect = NextResponse.redirect(url);
+    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+    return redirect;
+  }
   const supabase = createServerClient(
     environment.NEXT_PUBLIC_SUPABASE_URL,
     environment.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
@@ -61,18 +67,19 @@ export async function refreshSession(request: NextRequest) {
   if (!user && isProtectedPath(request.nextUrl.pathname)) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/dang-nhap";
+    loginUrl.search = "";
     loginUrl.searchParams.set(
       "redirectTo",
       `${request.nextUrl.pathname}${request.nextUrl.search}`,
     );
-    return NextResponse.redirect(loginUrl);
+    return redirectWithCookies(loginUrl);
   }
 
   if (user && isAuthPath(request.nextUrl.pathname)) {
     const appUrl = request.nextUrl.clone();
     appUrl.pathname = "/app";
     appUrl.search = "";
-    return NextResponse.redirect(appUrl);
+    return redirectWithCookies(appUrl);
   }
 
   return response;
